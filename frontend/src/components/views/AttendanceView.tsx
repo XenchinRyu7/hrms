@@ -328,6 +328,9 @@ export function AttendanceView() {
     user?.role === "hr_manager" ||
     user?.role === "manager";
 
+  const canManageLocation =
+    user?.role === "admin" || user?.role === "hr_manager";
+
   const loadAttendance = async () => {
     try {
       const [today, hist] = await Promise.all([
@@ -697,44 +700,88 @@ export function AttendanceView() {
               </div>
             ) : (
               <div className="space-y-2.5">
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setLocation("office")}
-                    className={`p-2 rounded-xl text-xs font-medium border flex flex-col items-center gap-1 transition cursor-pointer ${
-                      location === "office"
-                        ? "border-primary bg-primary text-primary-foreground font-semibold shadow-xs"
-                        : "border-border bg-muted/30 text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    <Building className="h-3.5 w-3.5" />
-                    <span>Office</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLocation("remote")}
-                    className={`p-2 rounded-xl text-xs font-medium border flex flex-col items-center gap-1 transition cursor-pointer ${
-                      location === "remote"
-                        ? "border-primary bg-primary text-primary-foreground font-semibold shadow-xs"
-                        : "border-border bg-muted/30 text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    <Laptop className="h-3.5 w-3.5" />
-                    <span>Remote</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLocation("client_site")}
-                    className={`p-2 rounded-xl text-xs font-medium border flex flex-col items-center gap-1 transition cursor-pointer ${
-                      location === "client_site"
-                        ? "border-primary bg-primary text-primary-foreground font-semibold shadow-xs"
-                        : "border-border bg-muted/30 text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    <Car className="h-3.5 w-3.5" />
-                    <span>Client Site</span>
-                  </button>
-                </div>
+                {canManageLocation ? (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                      <span>Atur Penugasan Lokasi (Wewenang HR)</span>
+                      <Badge variant="outline" className="text-[9px] font-mono">
+                        HR &amp; Admin Mode
+                      </Badge>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setLocation("office")}
+                        className={`p-2 rounded-xl text-xs font-medium border flex flex-col items-center gap-1 transition cursor-pointer ${
+                          location === "office"
+                            ? "border-primary bg-primary text-primary-foreground font-semibold shadow-xs"
+                            : "border-border bg-muted/30 text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <Building className="h-3.5 w-3.5" />
+                        <span>Office</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLocation("remote")}
+                        className={`p-2 rounded-xl text-xs font-medium border flex flex-col items-center gap-1 transition cursor-pointer ${
+                          location === "remote"
+                            ? "border-primary bg-primary text-primary-foreground font-semibold shadow-xs"
+                            : "border-border bg-muted/30 text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <Laptop className="h-3.5 w-3.5" />
+                        <span>Remote</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLocation("client_site")}
+                        className={`p-2 rounded-xl text-xs font-medium border flex flex-col items-center gap-1 transition cursor-pointer ${
+                          location === "client_site"
+                            ? "border-primary bg-primary text-primary-foreground font-semibold shadow-xs"
+                            : "border-border bg-muted/30 text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <Car className="h-3.5 w-3.5" />
+                        <span>Client Site</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        {location === "remote" ? (
+                          <Laptop className="h-4 w-4 text-primary" />
+                        ) : location === "client_site" ? (
+                          <Car className="h-4 w-4 text-primary" />
+                        ) : (
+                          <Building className="h-4 w-4 text-primary" />
+                        )}
+                        <div>
+                          <p className="font-bold text-xs text-foreground">
+                            {location === "remote"
+                              ? "Penugasan: Remote (WFH)"
+                              : location === "client_site"
+                                ? "Penugasan: Client Site (Dinas Luar)"
+                                : "Penugasan: Kantor Pusat (Menara Prima)"}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground">
+                            Ditetapkan oleh HR &amp; Manajemen
+                          </p>
+                        </div>
+                      </div>
+                      <Badge variant="outline" className="text-[9px] font-mono">
+                        Kebijakan HR
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground leading-snug">
+                      Lokasi kerja ditetapkan langsung oleh HR &amp; Atasan.
+                      Untuk pengajuan kerja dari rumah (WFH) atau mutasi dinas
+                      luar, silakan hubungi tim HR.
+                    </p>
+                  </div>
+                )}
 
                 {/* GPS Verification Status for Office */}
                 {location === "office" ? (
