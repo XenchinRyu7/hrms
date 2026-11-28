@@ -77,48 +77,56 @@ export function AuditView() {
         </div>
       </div>
 
-      {/* Compliance Overview Cards */}
+      {/* Real Operational Activity Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm space-y-1">
           <div className="flex items-center justify-between">
             <p className="text-xs text-muted-foreground font-medium">
-              Logged Security Events
+              Total Log Aktivitas
             </p>
             <Activity className="h-4 w-4 text-primary" />
           </div>
           <p className="text-2xl font-bold text-foreground font-mono">
-            {logs.length} Recorded
+            {safeLogs.length} Entri
           </p>
-          <p className="text-[11px] text-emerald-500 font-medium">
-            Zero unauthorized tamper attempts
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm space-y-1">
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-muted-foreground font-medium">
-              Akses Berbasis Peran
-            </p>
-            <Lock className="h-4 w-4 text-emerald-500" />
-          </div>
-          <p className="text-2xl font-bold text-foreground font-mono">Aktif</p>
           <p className="text-[11px] text-muted-foreground">
-            Hak akses dibatasi sesuai peran pengguna
+            Riwayat lengkap interaksi dan transaksi sistem
           </p>
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm space-y-1">
           <div className="flex items-center justify-between">
             <p className="text-xs text-muted-foreground font-medium">
-              Penyimpanan Data
+              Aktivitas Hari Ini
             </p>
-            <Database className="h-4 w-4 text-indigo-400" />
+            <ShieldCheck className="h-4 w-4 text-emerald-500" />
           </div>
           <p className="text-2xl font-bold text-foreground font-mono">
-            Terenkripsi
+            {
+              safeLogs.filter((l) => {
+                const today = new Date().toISOString().split("T")[0];
+                return l.created_at && l.created_at.startsWith(today);
+              }).length
+            }{" "}
+            Aksi
+          </p>
+          <p className="text-[11px] text-emerald-500 font-medium">
+            Sesi aktif, presensi &amp; persetujuan operasional
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm space-y-1">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground font-medium">
+              Pengguna / Aktor Unik
+            </p>
+            <User className="h-4 w-4 text-indigo-400" />
+          </div>
+          <p className="text-2xl font-bold text-foreground font-mono">
+            {new Set(safeLogs.map((l) => l.user_id || l.user_name)).size} Akun
           </p>
           <p className="text-[11px] text-muted-foreground">
-            Penyimpanan data aman terlindungi
+            Staf yang berinteraksi dalam pencatatan audit
           </p>
         </div>
       </div>
