@@ -826,22 +826,11 @@ export function PayrollView() {
       >
         <ModalContent className="max-w-2xl">
           <ModalHeader>
-            <div className="flex items-center justify-between w-full pr-6">
-              <div>
-                <ModalTitle>Slip Gaji Elektronik Resmi</ModalTitle>
-                <ModalDescription>
-                  EHMRS Payroll Statement &bull; PT Ethereal Human Resource
-                </ModalDescription>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => window.print()}
-                className="text-xs cursor-pointer"
-              >
-                <Printer className="h-3 w-3 mr-1" />
-                <span>Cetak</span>
-              </Button>
+            <div>
+              <ModalTitle>Slip Gaji Elektronik Resmi</ModalTitle>
+              <ModalDescription>
+                EHMRS Payroll Statement &bull; PT Ethereal Human Resource
+              </ModalDescription>
             </div>
           </ModalHeader>
 
