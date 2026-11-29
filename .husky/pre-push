@@ -1,11 +1,11 @@
-echo "🛡️ Verifying build integrity before push..."
+echo "Verifying build integrity before push..."
 (cd backend && cargo check && cargo clippy -- -D warnings)
 (cd frontend && npm run build)
 
 # Check if backend is active before running live browser E2E test
 if curl -s http://localhost:8080/api/v1/health > /dev/null 2>&1; then
-  echo "🧪 Running Playwright E2E UI verification..."
+  echo "Running Playwright E2E UI verification..."
   (cd frontend && npx playwright test)
 else
-  echo "ℹ️ Backend server (:8080) is offline. Skipping live E2E UI tests (Build & Clippy verified ✅)."
+  echo "Backend server (:8080) is offline. Skipping live E2E UI tests."
 fi

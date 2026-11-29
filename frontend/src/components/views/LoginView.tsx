@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Lock,
   Mail,
@@ -37,31 +37,132 @@ export function LoginView({ onSuccess }: LoginViewProps) {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isEmbedded, setIsEmbedded] = useState(false);
+
+  const executeLogin = useCallback(
+    async (loginEmail: string, loginPass: string) => {
+      if (!loginEmail || !loginPass) return;
+      setLoading(true);
+      setError(null);
+      try {
+        await login(loginEmail, loginPass);
+
+        // Notify parent application if running inside an iframe
+        if (
+          typeof window !== "undefined" &&
+          window.parent &&
+          window.parent !== window
+        ) {
+          window.parent.postMessage(
+            {
+              type: "HRMS_LOGIN_SUCCESS",
+              email: loginEmail,
+            },
+            "*",
+          );
+        }
+
+        if (onSuccess) {
+          onSuccess();
+        } else if (typeof window !== "undefined") {
+          if (window.location.pathname === "/login") {
+            window.location.href = "/";
+          }
+        }
+      } catch (err: any) {
+        setError(
+          err.message ||
+            "Login gagal. Silakan periksa email dan password Anda.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [login, onSuccess],
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    setError(null);
-    try {
-      await login(email, password);
-      if (onSuccess) {
-        onSuccess();
-      } else if (typeof window !== "undefined") {
-        if (window.location.pathname === "/login") {
-          window.location.href = "/";
-        }
-      }
-    } catch (err: any) {
-      setError(
-        err.message || "Login gagal. Silakan periksa email dan password Anda.",
-      );
-    } finally {
-      setLoading(false);
-    }
+    await executeLogin(email, password);
   };
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    // Detect if page is embedded in an iframe or requested via ?embed=true
+    const inIframe = window.self !== window.top;
+    const urlParams = new URLSearchParams(window.location.search);
+    const embedParam = urlParams.get("embed") || urlParams.get("embedded");
+    if (inIframe || embedParam === "true" || embedParam === "1") {
+      setIsEmbedded(true);
+    }
+
+    // 1. Read query parameters for credential prefill and auto-login
+    const queryEmail =
+      urlParams.get("email") ||
+      urlParams.get("username") ||
+      urlParams.get("user") ||
+      urlParams.get("u") ||
+      "";
+    const queryPass =
+      urlParams.get("password") ||
+      urlParams.get("pass") ||
+      urlParams.get("pwd") ||
+      urlParams.get("p") ||
+      "";
+    const autoParam =
+      urlParams.get("auto") ||
+      urlParams.get("autologin") ||
+      urlParams.get("auto_login");
+    const shouldAutoLogin = autoParam === "true" || autoParam === "1";
+
+    if (queryEmail) setEmail(queryEmail);
+    if (queryPass) setPassword(queryPass);
+
+    if (shouldAutoLogin && queryEmail && queryPass) {
+      executeLogin(queryEmail, queryPass);
+    }
+
+    // 2. Listen for postMessage from parent window (for iframe embed SSO)
+    const handleMessage = (event: MessageEvent) => {
+      if (!event.data || typeof event.data !== "object") return;
+
+      const { type } = event.data;
+      if (type === "HRMS_PREFILL_LOGIN" || type === "HRMS_SET_CREDENTIALS") {
+        const msgEmail =
+          event.data.email || event.data.username || event.data.user || "";
+        const msgPass =
+          event.data.password || event.data.pass || event.data.pwd || "";
+        const msgAuto =
+          event.data.autoLogin ?? event.data.auto ?? event.data.autologin;
+
+        if (msgEmail) setEmail(msgEmail);
+        if (msgPass) setPassword(msgPass);
+
+        if (msgAuto && msgEmail && msgPass) {
+          executeLogin(msgEmail, msgPass);
+        }
+      }
+    };
+
+    window.addEventListener("message", handleMessage);
+
+    // Notify parent window that HRMS login view is mounted and ready
+    if (inIframe && window.parent) {
+      window.parent.postMessage({ type: "HRMS_READY" }, "*");
+    }
+
+    return () => {
+      window.removeEventListener("message", handleMessage);
+    };
+  }, [executeLogin]);
+
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between p-4 sm:p-6 transition-colors duration-150">
+    <div
+      className={`min-h-screen bg-background text-foreground flex flex-col justify-between transition-colors duration-150 ${
+        isEmbedded ? "p-3 sm:p-4 min-h-0 h-full" : "p-4 sm:p-6"
+      }`}
+    >
       {/* Top Header Bar with Theme Switcher */}
       <div className="flex items-center justify-between w-full max-w-4xl mx-auto py-2">
         <div className="flex items-center gap-2.5">

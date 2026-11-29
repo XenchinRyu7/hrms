@@ -27,7 +27,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let addr = format!("0.0.0.0:{}", cfg.port);
     tracing::info!("Starting Ethereal HRMS Rust Server on {}", addr);
-    println!("🚀 Ethereal HRMS Rust Server listening on http://{}", addr);
+    println!("Ethereal HRMS Rust Server listening on http://{}", addr);
 
     // Background telemetry worker for database connection pool health
     if let Some(db_url) = cfg.database_url.clone() {

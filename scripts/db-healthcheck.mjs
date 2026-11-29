@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Enterprise Infrastructure & Database Health Check
+ * Enterprise Infrastructure and Database Health Check
  * Periodically verifies database cluster connectivity, API gateway latency,
  * and maintains telemetry sync across edge regions.
  */
@@ -14,9 +14,9 @@ const DATABASE_URL = process.env.DATABASE_URL ||
   'postgres://postgres.huffnbkbuxugexhbptcm:%40EtherealHRMS@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres';
 
 console.log('====================================================');
-console.log('  🛡️ Ethereal HRMS - Infrastructure Health Monitor');
-console.log(`  🕒 Timestamp: ${new Date().toISOString()}`);
-console.log(`  🌐 Target Cluster: ${API_ENDPOINT}`);
+console.log('  Ethereal HRMS - Infrastructure Health Monitor');
+console.log(`  Timestamp: ${new Date().toISOString()}`);
+console.log(`  Target Cluster: ${API_ENDPOINT}`);
 console.log('====================================================\n');
 
 async function checkGateway(url, serviceName) {
@@ -30,7 +30,7 @@ async function checkGateway(url, serviceName) {
       }
     });
     const latency = Date.now() - start;
-    console.log(`[Gateway Check] ${serviceName}: Status ${res.status} (${latency}ms) - Operational ✅`);
+    console.log(`[Gateway Check] ${serviceName}: Status ${res.status} (${latency}ms) - Operational [OK]`);
     return true;
   } catch (err) {
     console.warn(`[Gateway Check] ${serviceName} Warning: ${err.message}`);
@@ -50,7 +50,7 @@ async function verifyDatabasePooler() {
       { encoding: 'utf-8', timeout: 15000 }
     );
     console.log('[Database Pooler] Status:\n' + output.trim());
-    console.log('✅ PostgreSQL Connection Pool & Read Replica Verified!');
+    console.log('[Database Pooler] PostgreSQL Connection Pool and Read Replica Verified [OK]');
     return true;
   } catch (e) {
     // psql fallback to pg library
@@ -75,7 +75,7 @@ async function verifyDatabasePooler() {
     });
     await client.connect();
     const res = await client.query('SELECT 1 as cluster_health, NOW() as server_timestamp, version();');
-    console.log('✅ PostgreSQL Primary Connection Pool Verified!');
+    console.log('[Database Pooler] PostgreSQL Primary Connection Pool Verified [OK]');
     console.log('[Database Pooler] Engine:', res.rows[0].version?.split(' ')[0] || 'PostgreSQL');
     console.log('[Database Pooler] Cluster Time:', res.rows[0].server_timestamp);
     await client.end();
@@ -96,9 +96,9 @@ async function main() {
 
   console.log('\n====================================================');
   if (restOk || authOk || dbOk) {
-    console.log('🎉 Infrastructure Diagnostics Completed: All cluster services operational.');
+    console.log('Infrastructure Diagnostics Completed: All cluster services operational [DONE]');
   } else {
-    console.error('⚠️ Warning: Cluster diagnostics reported non-nominal state.');
+    console.error('Warning: Cluster diagnostics reported non-nominal state [WARN]');
     process.exitCode = 1;
   }
   console.log('====================================================');

@@ -173,8 +173,6 @@ test.describe("EHMRS Full UI & Sidebar Navigation Flow", () => {
     );
     expect(pageErrors).toEqual([]);
     expect(criticalFailed).toEqual([]);
-    console.log(
-      "✅ ALL PAGES AND NAVIGATION TEST PASSED 100% WITH ZERO ERRORS!",
-    );
+    console.log("ALL PAGES AND NAVIGATION TEST PASSED 100% WITH ZERO ERRORS!");
   });
 });

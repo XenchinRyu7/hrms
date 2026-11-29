@@ -3,6 +3,6 @@ import RootLayout from '../layouts/RootLayout.astro';
 import { AuditPage } from '../components/pages/Pages';
 ---
 
-<RootLayout title="Compliance & Audit Logs — Ethereal HRMS">
+<RootLayout title="Compliance & Audit Logs | Ethereal HRMS">
   <AuditPage client:only="react" currentPath={Astro.url.pathname} transition:persist="hrms-page" />
 </RootLayout>

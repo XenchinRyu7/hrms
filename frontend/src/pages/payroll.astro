@@ -3,6 +3,6 @@ import RootLayout from '../layouts/RootLayout.astro';
 import { PayrollPage } from '../components/pages/Pages';
 ---
 
-<RootLayout title="Payroll & Compensation — Ethereal HRMS">
+<RootLayout title="Payroll & Compensation | Ethereal HRMS">
   <PayrollPage client:only="react" currentPath={Astro.url.pathname} transition:persist="hrms-page" />
 </RootLayout>
