@@ -94,11 +94,7 @@ pub async fn create_period(
             )
                 .into_response()
         }
-        Err(err) => (
-            StatusCode::BAD_REQUEST,
-            Json(ApiResponse::err(err)),
-        )
-            .into_response(),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(ApiResponse::err(err))).into_response(),
     }
 }
 
@@ -135,7 +131,10 @@ pub async fn generate_payslips(
         return err_resp;
     }
 
-    match store.generate_payslips_for_period(&period_id, &auth.id).await {
+    match store
+        .generate_payslips_for_period(&period_id, &auth.id)
+        .await
+    {
         Ok(_) => {
             store
                 .log_action(AuditLog {
@@ -161,11 +160,7 @@ pub async fn generate_payslips(
             )
                 .into_response()
         }
-        Err(err) => (
-            StatusCode::BAD_REQUEST,
-            Json(ApiResponse::err(err)),
-        )
-            .into_response(),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(ApiResponse::err(err))).into_response(),
     }
 }
 
@@ -235,10 +230,6 @@ pub async fn save_salary_structure(
             )
                 .into_response()
         }
-        Err(err) => (
-            StatusCode::BAD_REQUEST,
-            Json(ApiResponse::err(err)),
-        )
-            .into_response(),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(ApiResponse::err(err))).into_response(),
     }
 }

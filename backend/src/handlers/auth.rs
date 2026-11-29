@@ -1,12 +1,7 @@
 use crate::middleware::AuthUser;
 use crate::models::Claims;
 use crate::store::Store;
-use axum::{
-    extract::State,
-    http::StatusCode,
-    response::IntoResponse,
-    Json,
-};
+use axum::{extract::State, http::StatusCode, response::IntoResponse, Json};
 use chrono::{Duration, Utc};
 use jsonwebtoken::{encode, EncodingKey, Header};
 use serde::Deserialize;
@@ -23,12 +18,15 @@ pub async fn login(
     State(store): State<Arc<dyn Store>>,
     Json(input): Json<LoginInput>,
 ) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
-    let emp = store.get_employee_by_email(&input.email).await.ok_or_else(|| {
-        (
-            StatusCode::UNAUTHORIZED,
-            Json(json!({ "error": "Email atau kata sandi tidak valid." })),
-        )
-    })?;
+    let emp = store
+        .get_employee_by_email(&input.email)
+        .await
+        .ok_or_else(|| {
+            (
+                StatusCode::UNAUTHORIZED,
+                Json(json!({ "error": "Email atau kata sandi tidak valid." })),
+            )
+        })?;
 
     let valid = bcrypt::verify(&input.password, &emp.password_hash).unwrap_or(false);
     if !valid {
@@ -47,7 +45,8 @@ pub async fn login(
         exp,
     };
 
-    let secret = std::env::var("JWT_SECRET").unwrap_or_else(|_| "hrms-secret-key-for-ethereal-ui".to_string());
+    let secret = std::env::var("JWT_SECRET")
+        .unwrap_or_else(|_| "hrms-secret-key-for-ethereal-ui".to_string());
     let token = encode(
         &Header::default(),
         &claims,
@@ -161,10 +160,12 @@ pub async fn change_password(
     })?;
 
     emp.password_hash = new_hash;
-    store
-        .update_employee(&user.id, emp)
-        .await
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e }))))?;
+    store.update_employee(&user.id, emp).await.map_err(|e| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": e })),
+        )
+    })?;
 
     Ok((
         StatusCode::OK,

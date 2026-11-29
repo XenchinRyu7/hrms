@@ -119,11 +119,7 @@ pub async fn create_goal(
             )
                 .into_response()
         }
-        Err(err) => (
-            StatusCode::BAD_REQUEST,
-            Json(ApiResponse::err(err)),
-        )
-            .into_response(),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(ApiResponse::err(err))).into_response(),
     }
 }
 
@@ -194,10 +190,6 @@ pub async fn update_goal(
             )
                 .into_response()
         }
-        Err(err) => (
-            StatusCode::BAD_REQUEST,
-            Json(ApiResponse::err(err)),
-        )
-            .into_response(),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(ApiResponse::err(err))).into_response(),
     }
 }

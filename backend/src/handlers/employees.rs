@@ -92,7 +92,9 @@ pub async fn create_employee(
         manager_id: None,
         phone: input.phone,
         address: input.address,
-        hire_date: input.hire_date.unwrap_or_else(|| now.format("%Y-%m-%d").to_string()),
+        hire_date: input
+            .hire_date
+            .unwrap_or_else(|| now.format("%Y-%m-%d").to_string()),
         status: "active".to_string(),
         avatar_url: None,
         created_at: now,

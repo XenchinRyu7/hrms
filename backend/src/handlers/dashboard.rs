@@ -9,10 +9,7 @@ use axum::{
 };
 use std::sync::Arc;
 
-pub async fn get_telemetry(
-    State(store): State<Arc<dyn Store>>,
-    user: AuthUser,
-) -> Response {
+pub async fn get_telemetry(State(store): State<Arc<dyn Store>>, user: AuthUser) -> Response {
     if let Err(res) = check_roles(&user, &[ROLE_ADMIN, ROLE_HR_MANAGER, ROLE_MANAGER]) {
         return res;
     }

@@ -134,11 +134,7 @@ pub async fn create_job(
             )
                 .into_response()
         }
-        Err(err) => (
-            StatusCode::BAD_REQUEST,
-            Json(ApiResponse::err(err)),
-        )
-            .into_response(),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(ApiResponse::err(err))).into_response(),
     }
 }
 
@@ -203,11 +199,7 @@ pub async fn create_applicant(
             }),
         )
             .into_response(),
-        Err(err) => (
-            StatusCode::BAD_REQUEST,
-            Json(ApiResponse::err(err)),
-        )
-            .into_response(),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(ApiResponse::err(err))).into_response(),
     }
 }
 
@@ -247,10 +239,6 @@ pub async fn update_stage(
             )
                 .into_response()
         }
-        Err(err) => (
-            StatusCode::BAD_REQUEST,
-            Json(ApiResponse::err(err)),
-        )
-            .into_response(),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(ApiResponse::err(err))).into_response(),
     }
 }

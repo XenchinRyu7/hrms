@@ -28,10 +28,7 @@ pub struct AttendanceQuery {
     pub end_date: Option<String>,
 }
 
-pub async fn get_today(
-    auth: AuthUser,
-    State(store): State<Arc<dyn Store>>,
-) -> impl IntoResponse {
+pub async fn get_today(auth: AuthUser, State(store): State<Arc<dyn Store>>) -> impl IntoResponse {
     let today = store.get_today_attendance(&auth.id).await;
     (
         StatusCode::OK,
@@ -82,18 +79,11 @@ pub async fn clock_in(
             )
                 .into_response()
         }
-        Err(err) => (
-            StatusCode::BAD_REQUEST,
-            Json(ApiResponse::err(err)),
-        )
-            .into_response(),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(ApiResponse::err(err))).into_response(),
     }
 }
 
-pub async fn clock_out(
-    auth: AuthUser,
-    State(store): State<Arc<dyn Store>>,
-) -> Response {
+pub async fn clock_out(auth: AuthUser, State(store): State<Arc<dyn Store>>) -> Response {
     match store.clock_out(&auth.id).await {
         Ok(att) => {
             store
@@ -120,11 +110,7 @@ pub async fn clock_out(
             )
                 .into_response()
         }
-        Err(err) => (
-            StatusCode::BAD_REQUEST,
-            Json(ApiResponse::err(err)),
-        )
-            .into_response(),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(ApiResponse::err(err))).into_response(),
     }
 }
 
@@ -139,7 +125,11 @@ pub async fn list_attendance(
     };
 
     let records = store
-        .list_attendance(emp_id, query.start_date.as_deref(), query.end_date.as_deref())
+        .list_attendance(
+            emp_id,
+            query.start_date.as_deref(),
+            query.end_date.as_deref(),
+        )
         .await;
 
     (

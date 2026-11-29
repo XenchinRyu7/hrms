@@ -116,11 +116,7 @@ pub async fn create_expense(
             )
                 .into_response()
         }
-        Err(err) => (
-            StatusCode::BAD_REQUEST,
-            Json(ApiResponse::err(err)),
-        )
-            .into_response(),
+        Err(err) => (StatusCode::BAD_REQUEST, Json(ApiResponse::err(err))).into_response(),
     }
 }
 
@@ -170,16 +166,13 @@ pub async fn update_status(
                 .into_response()
         }
         Err(err) => {
-            let status_code = if err.contains("not authorized") || err.contains("cannot approve your own") {
-                StatusCode::FORBIDDEN
-            } else {
-                StatusCode::BAD_REQUEST
-            };
-            (
-                status_code,
-                Json(ApiResponse::err(err)),
-            )
-                .into_response()
+            let status_code =
+                if err.contains("not authorized") || err.contains("cannot approve your own") {
+                    StatusCode::FORBIDDEN
+                } else {
+                    StatusCode::BAD_REQUEST
+                };
+            (status_code, Json(ApiResponse::err(err))).into_response()
         }
     }
 }
