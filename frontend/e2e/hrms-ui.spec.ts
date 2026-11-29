@@ -37,54 +37,6 @@ test.describe("EHMRS Full UI & Sidebar Navigation Flow", () => {
       }
     });
 
-    // Mock Auth API so UI tests are self-contained and don't depend on external backend
-    await page.route("**/auth/login*", async (route) => {
-      await route.fulfill({
-        status: 200,
-        headers: {
-          "access-control-allow-origin": "*",
-          "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
-          "access-control-allow-headers": "*",
-        },
-        contentType: "application/json",
-        body: JSON.stringify({
-          token: "mock-jwt-token",
-          user: {
-            id: "emp-1",
-            name: "Alex Thorne",
-            email: "admin@ethereal.hr",
-            role: "admin",
-            department: "Executive",
-            job_title: "Super Admin",
-            status: "active",
-            join_date: "2023-01-01",
-          },
-        }),
-      });
-    });
-
-    await page.route("**/auth/me*", async (route) => {
-      await route.fulfill({
-        status: 200,
-        headers: {
-          "access-control-allow-origin": "*",
-          "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
-          "access-control-allow-headers": "*",
-        },
-        contentType: "application/json",
-        body: JSON.stringify({
-          id: "emp-1",
-          name: "Alex Thorne",
-          email: "admin@ethereal.hr",
-          role: "admin",
-          department: "Executive",
-          job_title: "Super Admin",
-          status: "active",
-          join_date: "2023-01-01",
-        }),
-      });
-    });
-
     // 1. Visit Login Page
     await page.goto("/login");
     await expect(page).toHaveTitle(/Login/);
