@@ -371,172 +371,174 @@ export function HRMSAppShell({
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Navbar */}
-        <header className="h-16 border-b border-border bg-background/80 backdrop-blur-md flex items-center justify-between px-4 sm:px-6 sticky top-0 z-20">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-lg border border-border text-foreground hover:bg-muted cursor-pointer"
-            >
-              {mobileMenuOpen ? (
-                <X className="h-4 w-4" />
-              ) : (
-                <Menu className="h-4 w-4" />
-              )}
-            </button>
-            <div className="flex items-center gap-2">
-              <Building2 className="h-4 w-4 text-muted-foreground hidden sm:block" />
-              <span className="text-xs font-medium text-muted-foreground hidden sm:inline">
-                Workspace:
-              </span>
-              <span className="text-xs font-semibold text-foreground">
-                Ethereal Global Corp
-              </span>
-              <Badge
-                variant="outline"
-                className="text-[10px] hidden md:inline-flex border-border"
+        <header className="h-16 border-b border-border bg-background/80 backdrop-blur-md px-4 sm:px-6 sticky top-0 z-20 flex items-center">
+          <div className="w-full max-w-[1920px] mx-auto flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="md:hidden p-2 rounded-lg border border-border text-foreground hover:bg-muted cursor-pointer"
               >
-                Jakarta HQ &bull; UTC+7
-              </Badge>
-              {isSandbox && (
-                <div className="flex items-center gap-2 pl-2 border-l border-border">
-                  <Badge
-                    variant="secondary"
-                    className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-[10px] font-semibold flex items-center gap-1 py-0.5 px-2"
-                  >
-                    <FlaskConical className="h-3 w-3" />
-                    <span>Sandbox Mode</span>
-                  </Badge>
+                {mobileMenuOpen ? (
+                  <X className="h-4 w-4" />
+                ) : (
+                  <Menu className="h-4 w-4" />
+                )}
+              </button>
+              <div className="flex items-center gap-2">
+                <Building2 className="h-4 w-4 text-muted-foreground hidden sm:block" />
+                <span className="text-xs font-medium text-muted-foreground hidden sm:inline">
+                  Workspace:
+                </span>
+                <span className="text-xs font-semibold text-foreground">
+                  Ethereal Global Corp
+                </span>
+                <Badge
+                  variant="outline"
+                  className="text-[10px] hidden md:inline-flex border-border"
+                >
+                  Jakarta HQ &bull; UTC+7
+                </Badge>
+                {isSandbox && (
+                  <div className="flex items-center gap-2 pl-2 border-l border-border">
+                    <Badge
+                      variant="secondary"
+                      className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-[10px] font-semibold flex items-center gap-1 py-0.5 px-2"
+                    >
+                      <FlaskConical className="h-3 w-3" />
+                      <span>Sandbox Mode</span>
+                    </Badge>
+                    <button
+                      type="button"
+                      onClick={handleResetSandbox}
+                      disabled={isResetting}
+                      className="flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md border border-border bg-muted/50 hover:bg-muted text-foreground transition cursor-pointer disabled:opacity-50"
+                      title="Reset seluruh simulasi sandbox ke kondisi awal"
+                    >
+                      <RotateCcw
+                        className={`h-3 w-3 ${isResetting ? "animate-spin" : ""}`}
+                      />
+                      <span className="hidden sm:inline">Reset</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              {/* Notification Center */}
+              <NotificationCenter
+                notifications={notifications}
+                onMarkAsRead={markAsRead}
+                onMarkAllAsRead={markAllAsRead}
+                onClearAll={clearAll}
+                onDismiss={dismiss}
+                align="end"
+              />
+
+              {/* Theme Selector */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    onClick={handleResetSandbox}
-                    disabled={isResetting}
-                    className="flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md border border-border bg-muted/50 hover:bg-muted text-foreground transition cursor-pointer disabled:opacity-50"
-                    title="Reset seluruh simulasi sandbox ke kondisi awal"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-border bg-muted/40 hover:bg-muted text-xs cursor-pointer text-foreground transition"
+                    title="Pilih Tema Tampilan"
                   >
-                    <RotateCcw
-                      className={`h-3 w-3 ${isResetting ? "animate-spin" : ""}`}
-                    />
-                    <span className="hidden sm:inline">Reset</span>
+                    <Palette className="h-3.5 w-3.5 text-primary" />
+                    <span className="hidden sm:inline capitalize font-medium text-[11px]">
+                      {THEME_OPTIONS.find((t) => t.id === colorTheme)?.name ||
+                        "Theme"}
+                    </span>
+                    <ChevronDown className="h-3 w-3 text-muted-foreground" />
                   </button>
-                </div>
-              )}
-            </div>
-          </div>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuLabel>Pilihan Tema</DropdownMenuLabel>
+                  {THEME_OPTIONS.map((t) => (
+                    <DropdownMenuItem
+                      key={t.id}
+                      onClick={() => setColorTheme(t.id)}
+                      className="flex items-center justify-between text-xs cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`h-2.5 w-2.5 rounded-full ${t.previewClass}`}
+                        />
+                        <span>{t.name}</span>
+                      </div>
+                      {colorTheme === t.id && (
+                        <Badge variant="primary" className="text-[9px]">
+                          Active
+                        </Badge>
+                      )}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
 
-          <div className="flex items-center gap-2.5">
-            {/* Notification Center */}
-            <NotificationCenter
-              notifications={notifications}
-              onMarkAsRead={markAsRead}
-              onMarkAllAsRead={markAllAsRead}
-              onClearAll={clearAll}
-              onDismiss={dismiss}
-              align="end"
-            />
+              {/* Dark / Light Mode Toggle Button */}
+              <button
+                type="button"
+                onClick={toggleMode}
+                title={mode === "dark" ? "Mode Terang" : "Mode Gelap"}
+                className="p-2 rounded-xl border border-border bg-muted/40 hover:bg-muted text-foreground transition cursor-pointer flex items-center justify-center"
+              >
+                {mode === "dark" ? (
+                  <Sun className="h-4 w-4 text-amber-400" />
+                ) : (
+                  <Moon className="h-4 w-4 text-primary" />
+                )}
+              </button>
 
-            {/* Theme Selector */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-border bg-muted/40 hover:bg-muted text-xs cursor-pointer text-foreground transition"
-                  title="Pilih Tema Tampilan"
-                >
-                  <Palette className="h-3.5 w-3.5 text-primary" />
-                  <span className="hidden sm:inline capitalize font-medium text-[11px]">
-                    {THEME_OPTIONS.find((t) => t.id === colorTheme)?.name ||
-                      "Theme"}
-                  </span>
-                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuLabel>Pilihan Tema</DropdownMenuLabel>
-                {THEME_OPTIONS.map((t) => (
-                  <DropdownMenuItem
-                    key={t.id}
-                    onClick={() => setColorTheme(t.id)}
-                    className="flex items-center justify-between text-xs cursor-pointer"
+              {/* Account Profile Dropdown (Paling Kanan) */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="flex items-center gap-2 p-1 pl-2 pr-2 rounded-xl border border-border bg-muted/40 hover:bg-muted text-xs cursor-pointer text-foreground transition"
                   >
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`h-2.5 w-2.5 rounded-full ${t.previewClass}`}
-                      />
-                      <span>{t.name}</span>
-                    </div>
-                    {colorTheme === t.id && (
+                    <Avatar
+                      src={user?.avatar_url}
+                      alt={user?.full_name || "User"}
+                      className="h-6 w-6 rounded-md shrink-0 border border-border"
+                    />
+                    <span className="hidden sm:inline font-medium text-xs max-w-[110px] truncate">
+                      {user?.full_name || "Akun"}
+                    </span>
+                    <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <div className="px-3 py-2 border-b border-border">
+                    <p className="text-xs font-semibold text-foreground truncate">
+                      {user?.full_name || "Employee"}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground truncate">
+                      {user?.email}
+                    </p>
+                    <div className="mt-1">
                       <Badge variant="primary" className="text-[9px]">
-                        Active
+                        {getRoleLabel(user?.role)}
                       </Badge>
-                    )}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* Dark / Light Mode Toggle Button */}
-            <button
-              type="button"
-              onClick={toggleMode}
-              title={mode === "dark" ? "Mode Terang" : "Mode Gelap"}
-              className="p-2 rounded-xl border border-border bg-muted/40 hover:bg-muted text-foreground transition cursor-pointer flex items-center justify-center"
-            >
-              {mode === "dark" ? (
-                <Sun className="h-4 w-4 text-amber-400" />
-              ) : (
-                <Moon className="h-4 w-4 text-primary" />
-              )}
-            </button>
-
-            {/* Account Profile Dropdown (Paling Kanan) */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className="flex items-center gap-2 p-1 pl-2 pr-2 rounded-xl border border-border bg-muted/40 hover:bg-muted text-xs cursor-pointer text-foreground transition"
-                >
-                  <Avatar
-                    src={user?.avatar_url}
-                    alt={user?.full_name || "User"}
-                    className="h-6 w-6 rounded-md shrink-0 border border-border"
-                  />
-                  <span className="hidden sm:inline font-medium text-xs max-w-[110px] truncate">
-                    {user?.full_name || "Akun"}
-                  </span>
-                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <div className="px-3 py-2 border-b border-border">
-                  <p className="text-xs font-semibold text-foreground truncate">
-                    {user?.full_name || "Employee"}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground truncate">
-                    {user?.email}
-                  </p>
-                  <div className="mt-1">
-                    <Badge variant="primary" className="text-[9px]">
-                      {getRoleLabel(user?.role)}
-                    </Badge>
+                    </div>
                   </div>
-                </div>
-                <DropdownMenuItem
-                  onClick={() => navigate("/profile")}
-                  className="flex items-center gap-2 text-xs cursor-pointer py-2 text-foreground hover:text-primary"
-                >
-                  <KeyRound className="h-3.5 w-3.5 text-primary" />
-                  <span>My Profile & Password</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={logout}
-                  className="text-destructive text-xs cursor-pointer flex items-center gap-2 py-2"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>Sign Out</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  <DropdownMenuItem
+                    onClick={() => navigate("/profile")}
+                    className="flex items-center gap-2 text-xs cursor-pointer py-2 text-foreground hover:text-primary"
+                  >
+                    <KeyRound className="h-3.5 w-3.5 text-primary" />
+                    <span>My Profile & Password</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={logout}
+                    className="text-destructive text-xs cursor-pointer flex items-center gap-2 py-2"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>Sign Out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         </header>
 
@@ -573,7 +575,7 @@ export function HRMSAppShell({
         )}
 
         {/* Main Viewport with RBAC Enforcement Guard */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto overflow-y-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 w-full max-w-[1920px] mx-auto overflow-y-auto">
           {isAuthorized ? (
             children
           ) : (

@@ -163,7 +163,7 @@ export function ProfileView() {
   const currentUser = user || authUser;
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto pb-12">
+    <div className="space-y-6 mx-auto pb-12">
       {/* Page Header */}
       <div>
         <div className="flex items-center gap-2 mb-1">
