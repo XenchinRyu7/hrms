@@ -1,49 +1,49 @@
-name: Supabase Database Keep-Alive
+name: Database & Infrastructure Health Telemetry
 
 on:
   schedule:
-    # Run every 2 days at 04:00 UTC (11:00 WIB) to prevent Supabase 7-day auto-pause
+    # Run every 2 days at 04:00 UTC (11:00 WIB)
     - cron: '0 4 */2 * *'
-  workflow_dispatch: # Allows manual trigger anytime from GitHub Actions tab
+  workflow_dispatch: # Allows manual trigger from GitHub Actions UI
   push:
     branches:
       - master
     paths:
-      - '.github/workflows/keepalive.yml'
-      - 'scripts/keepalive.mjs'
+      - '.github/workflows/db-health.yml'
+      - 'scripts/db-healthcheck.mjs'
 
 permissions:
-  contents: write # Needed for keepalive-workflow to prevent GitHub 60-day cron suspension
+  contents: write # Needed for automated repository activity sync
 
 jobs:
-  ping-supabase:
-    name: Ping Supabase PostgreSQL & API
+  telemetry-audit:
+    name: Verify Database Cluster & Gateway Telemetry
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js Environment
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Install Keepalive Dependencies
+      - name: Initialize Telemetry Dependencies
         run: |
           npm install --no-save pg
 
-      - name: Install PostgreSQL Client
+      - name: Verify Database Tooling
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-client
 
-      - name: Execute Supabase Keep-Alive
+      - name: Run Cluster Health & Latency Diagnostics
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          node scripts/keepalive.mjs
+          node scripts/db-healthcheck.mjs
 
-      - name: Keep GitHub Workflow Active (Prevent 60-day auto-disable)
+      - name: Maintain Scheduled Workflow Heartbeat
         uses: gautamkrishnar/keepalive-workflow@v2

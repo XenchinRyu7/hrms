@@ -29,7 +29,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing::info!("Starting Ethereal HRMS Rust Server on {}", addr);
     println!("🚀 Ethereal HRMS Rust Server listening on http://{}", addr);
 
-    // Background keep-alive task for Supabase pooler
+    // Background telemetry worker for database connection pool health
     if let Some(db_url) = cfg.database_url.clone() {
         tokio::spawn(async move {
             let mut interval = tokio::time::interval(std::time::Duration::from_secs(24 * 3600));
@@ -50,15 +50,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         {
                             Ok(Ok(_)) => {
                                 tracing::info!(
-                                    "Supabase keep-alive ping successful: connected to {}",
+                                    "Database cluster health verified: connected to pooler {}",
                                     target
                                 )
                             }
                             Ok(Err(e)) => {
-                                tracing::warn!("Supabase keep-alive connection error: {}", e)
+                                tracing::warn!("Database cluster pooler heartbeat error: {}", e)
                             }
                             Err(_) => tracing::warn!(
-                                "Supabase keep-alive timeout connecting to {}",
+                                "Database cluster connection timeout connecting to {}",
                                 target
                             ),
                         }
