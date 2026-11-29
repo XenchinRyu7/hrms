@@ -2,27 +2,48 @@ name: Supabase Database Keep-Alive
 
 on:
   schedule:
-    # Run every 3 days at 00:00 UTC to prevent Supabase 7-day auto-pause
-    - cron: '0 0 */3 * *'
-  workflow_dispatch: # Allows manual trigger from GitHub UI
+    # Run every 2 days at 04:00 UTC (11:00 WIB) to prevent Supabase 7-day auto-pause
+    - cron: '0 4 */2 * *'
+  workflow_dispatch: # Allows manual trigger anytime from GitHub Actions tab
+  push:
+    branches:
+      - master
+    paths:
+      - '.github/workflows/keepalive.yml'
+      - 'scripts/keepalive.mjs'
+
+permissions:
+  contents: write # Needed for keepalive-workflow to prevent GitHub 60-day cron suspension
 
 jobs:
   ping-supabase:
-    name: Ping Supabase PostgreSQL
+    name: Ping Supabase PostgreSQL & API
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Ping Supabase via PostgreSQL or Webhook
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Keepalive Dependencies
+        run: |
+          npm install --no-save pg
+
+      - name: Install PostgreSQL Client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+
+      - name: Execute Supabase Keep-Alive
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          echo "Executing Supabase keep-alive ping..."
-          if [ -n "$DATABASE_URL" ]; then
-            sudo apt-get install -y postgresql-client
-            psql "$DATABASE_URL" -c "SELECT 1 as keepalive_ping;"
-            echo "✅ Supabase PostgreSQL ping succeeded!"
-          else
-            echo "ℹ️ Note: Set DATABASE_URL secret in GitHub repo to enable automatic cloud cron pings."
-          fi
+          node scripts/keepalive.mjs
+
+      - name: Keep GitHub Workflow Active (Prevent 60-day auto-disable)
+        uses: gautamkrishnar/keepalive-workflow@v2

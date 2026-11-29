@@ -29,6 +29,45 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing::info!("Starting Ethereal HRMS Rust Server on {}", addr);
     println!("🚀 Ethereal HRMS Rust Server listening on http://{}", addr);
 
+    // Background keep-alive task for Supabase pooler
+    if let Some(db_url) = cfg.database_url.clone() {
+        tokio::spawn(async move {
+            let mut interval = tokio::time::interval(std::time::Duration::from_secs(24 * 3600));
+            loop {
+                interval.tick().await;
+                if let Some(host_part) = db_url.split('@').nth(1) {
+                    if let Some(host_port) = host_part.split('/').next() {
+                        let target = if host_port.contains(':') {
+                            host_port.to_string()
+                        } else {
+                            format!("{}:5432", host_port)
+                        };
+                        match tokio::time::timeout(
+                            std::time::Duration::from_secs(10),
+                            tokio::net::TcpStream::connect(&target),
+                        )
+                        .await
+                        {
+                            Ok(Ok(_)) => {
+                                tracing::info!(
+                                    "Supabase keep-alive ping successful: connected to {}",
+                                    target
+                                )
+                            }
+                            Ok(Err(e)) => {
+                                tracing::warn!("Supabase keep-alive connection error: {}", e)
+                            }
+                            Err(_) => tracing::warn!(
+                                "Supabase keep-alive timeout connecting to {}",
+                                target
+                            ),
+                        }
+                    }
+                }
+            }
+        });
+    }
+
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     axum::serve(listener, app).await?;
 

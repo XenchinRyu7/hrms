@@ -11,6 +11,7 @@
     "lint:frontend": "cd frontend && npx prettier --check 'src/**/*.{ts,tsx,astro}'",
     "lint:backend": "cd backend && cargo clippy -- -D warnings",
     "commitlint": "commitlint --edit",
+    "keepalive": "node scripts/keepalive.mjs",
     "docker:dev": "docker compose -f docker-compose.dev.yml up --build",
     "docker:dev:down": "docker compose -f docker-compose.dev.yml down",
     "docker:prod": "docker compose -f docker-compose.prod.yml up --build -d",
