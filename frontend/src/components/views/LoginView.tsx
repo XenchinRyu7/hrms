@@ -167,7 +167,7 @@ export function LoginView({ onSuccess }: LoginViewProps) {
       }`}
     >
       {/* Top Header Bar with Theme Switcher */}
-      <div className="flex items-center justify-between w-full max-w-4xl mx-auto py-2">
+      <div className="flex items-center justify-between w-full max-w-[1920px] mx-auto py-2">
         <div className="flex items-center gap-2.5">
           <div className="h-8 w-8 rounded-lg bg-primary text-primary-foreground font-bold flex items-center justify-center text-xs tracking-wider shadow-sm">
             EH
@@ -235,7 +235,7 @@ export function LoginView({ onSuccess }: LoginViewProps) {
       </div>
 
       {/* Main Login Card */}
-      <div className="w-full max-w-sm mx-auto my-auto space-y-6">
+      <div className="w-full max-w-md mx-auto my-auto space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2">
           <div className="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-primary text-primary-foreground font-bold text-lg shadow-sm mx-auto tracking-wider">
@@ -250,7 +250,7 @@ export function LoginView({ onSuccess }: LoginViewProps) {
         </div>
 
         {/* Form Card */}
-        <div className="rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-sm space-y-5">
+        <div className="rounded-2xl border border-border bg-card text-card-foreground p-6 sm:p-7 shadow-sm space-y-5">
           {error && (
             <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-xs">
               {error}
