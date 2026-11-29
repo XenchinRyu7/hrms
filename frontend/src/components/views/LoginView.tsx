@@ -7,6 +7,8 @@ import {
   Sun,
   Moon,
   ChevronDown,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import {
   Button,
@@ -35,6 +37,7 @@ export function LoginView({ onSuccess }: LoginViewProps) {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isEmbedded, setIsEmbedded] = useState(false);
@@ -276,15 +279,35 @@ export function LoginView({ onSuccess }: LoginViewProps) {
                 <Lock className="h-3.5 w-3.5 text-muted-foreground" />
                 <span>Password</span>
               </label>
-              <Input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full text-xs"
-                autoComplete="current-password"
-              />
+              <div className="relative">
+                <Input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full text-xs pr-9"
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition cursor-pointer p-0.5"
+                  title={
+                    showPassword ? "Sembunyikan password" : "Lihat password"
+                  }
+                  aria-label={
+                    showPassword ? "Sembunyikan password" : "Lihat password"
+                  }
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-3.5 w-3.5" />
+                  ) : (
+                    <Eye className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
             </div>
 
             <Button
