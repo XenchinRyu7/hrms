@@ -156,9 +156,29 @@ export function HRMSAppShell({
     useNotification();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
-  const isSandbox =
-    user?.email === "sandbox.admin@ethereal.com" ||
-    user?.employee_code === "EMP-SBX";
+  const isSandbox = (() => {
+    if (
+      user?.email === "sandbox.admin@ethereal.com" ||
+      user?.employee_code === "EMP-SBX"
+    ) {
+      return true;
+    }
+    if (typeof window !== "undefined") {
+      const token = localStorage.getItem("ethereal_auth_token");
+      if (token) {
+        try {
+          const parts = token.split(".");
+          if (parts.length === 3) {
+            const payload = JSON.parse(atob(parts[1]));
+            return payload.env === "sandbox" || Boolean(payload.sandbox_id);
+          }
+        } catch {
+          return false;
+        }
+      }
+    }
+    return false;
+  })();
 
   const handleResetSandbox = async () => {
     if (!confirm("Reset semua data simulasi sandbox ke kondisi awal?")) return;

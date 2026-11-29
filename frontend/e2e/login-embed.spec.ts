@@ -25,6 +25,8 @@ test.describe("Login Embed & Query Parameter Autofill", () => {
     await expect(page.getByText(/Welcome back/i).first()).toBeVisible({
       timeout: 10000,
     });
+    // Normal user must NOT have sandbox mode badge or reset button
+    await expect(page.getByText("Sandbox Mode")).toHaveCount(0);
   });
 
   test("pre-fills credentials via window.postMessage", async ({ page }) => {

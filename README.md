@@ -1,7 +1,7 @@
-# Ethereal HRMS — Full-Stack Enterprise People & Talent Operating System
+# Ethereal HRMS: Full-Stack Enterprise People and Talent Operating System
 
 [![Ethereal UI](https://img.shields.io/badge/UI_Engine-Ethereal_UI_v0.0.7-blue?style=flat-square)](https://ethereal-ui.saefulrohman.dev)
-[![Go Version](https://img.shields.io/badge/Backend-Go_1.25-00ADD8?style=flat-square&logo=go)](https://go.dev)
+[![Rust Version](https://img.shields.io/badge/Backend-Rust_Axum-DEA584?style=flat-square&logo=rust)](https://www.rust-lang.org)
 [![Astro Version](https://img.shields.io/badge/Frontend-Astro_5-FF5D01?style=flat-square&logo=astro)](https://astro.build)
 [![Tailwind CSS](https://img.shields.io/badge/Styling-Tailwind_CSS_v4-38B2AC?style=flat-square&logo=tailwind-css)](https://tailwindcss.com)
 [![Database](https://img.shields.io/badge/Database-Supabase_PostgreSQL-3ECF8E?style=flat-square&logo=supabase)](https://supabase.com)
@@ -9,11 +9,11 @@
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow.svg?style=flat-square)](https://conventionalcommits.org)
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg?style=flat-square)](CODE_OF_CONDUCT.md)
 
-**Ethereal HRMS** is an enterprise-grade, dark-first Human Resource Management & Talent Telemetry System built with **Astro 5**, **Go (Golang 1.25)**, **Supabase (PostgreSQL 17)**, and styled strictly according to **[Ethereal UI](https://ethereal-ui.saefulrohman.dev)** (`@etherealui/react` v0.0.7) and **Tailwind CSS v4** design tokens.
+**Ethereal HRMS** is an enterprise-grade, dark-first Human Resource Management and Talent Telemetry System built with **Astro 5**, **Rust (Axum + Tokio)**, **Supabase (PostgreSQL 17)**, and styled strictly according to **[Ethereal UI](https://ethereal-ui.saefulrohman.dev)** (`@etherealui/react` v0.0.7) and **Tailwind CSS v4** design tokens.
 
 ---
 
-## 🏛️ System Architecture
+## System Architecture
 
 ```mermaid
 graph TD
@@ -59,51 +59,51 @@ graph TD
 
 ---
 
-## 🚀 Key Enterprise Modules & Features
+## Key Enterprise Modules and Features
 
-| # | Module | Key Features & Ethereal UI Components |
+| # | Module | Key Features and Components |
 |---|---|---|
-| **1** | **Executive Telemetry Console** | Real-time workforce intelligence, `MultiMetricGrid` (Headcount, Punctuality, Approvals, Payroll total), `AreaStatisticChart` (Weekly attendance trends), `DonutStatisticChart` (Department distribution), live quick clock terminal, audit stream. |
-| **2** | **Employee Directory & Org** | Roster management, search & department filtering, grid/list switcher, detail profile slide-over drawer, hierarchical corporate org chart (`Network` tree), employee registration modal. |
-| **3** | **Time & Attendance Terminal** | Live digital clock (HH:MM:SS), work location selector (`Office`, `Remote`, `Client Site`), instant punctuality badge (`On Time` vs `Late`), daily timesheets, export functionality. |
-| **4** | **Leave & Time-Off Management** | Accrual quota cards with progress bars (`Annual Paid`, `Sick`, `Parental`, `Unpaid`), submit leave request modal, manager 1-click approval/rejection ledger. |
-| **5** | **Payroll & Compensation** | Automated salary calculation, statutory tax (PPh 21) & BPJS deduction algorithms, itemized monthly payslip statement modal with official corporate branding & print trigger. |
-| **6** | **Recruitment & ATS Pipeline** | Job requisition postings, 5-stage interactive hiring Kanban board (`Applied` &rarr; `Screening` &rarr; `Interview` &rarr; `Offer` &rarr; `Hired`), candidate rating & interview evaluation notes. |
-| **7** | **Goals, OKRs & Performance** | Q4 Review cycle tracker, department OKR cards with weight percentages, interactive progress sliders, manager feedback, and 5.0 rating scale. |
-| **8** | **Expenses & Reimbursements** | Corporate expenditure ledger, category filtering (`Training`, `Hardware`, `Travel`, `Meals`), receipt justification, and manager approval sign-off. |
-| **9** | **Compliance & Audit Logs** | Cryptographic immutable activity trail, IP address tracking, JSON telemetry payload inspector, ISO 27001 & UU PDP compliance standards. |
-| **10** | **System Governance & RBAC** | Organization master parameters, strict RBAC policy grid (Super Admin, HR Director, Team Lead, Employee), token contrast audit verification. |
-| **11** | **Automated DB Keep-Alive** | Continuous background worker executing periodic pings to keep Supabase free-tier databases from pausing after 7 days of inactivity. |
+| **1** | **Executive Telemetry Console** | Real-time workforce intelligence, MultiMetricGrid, AreaStatisticChart, DonutStatisticChart, live clock terminal, audit stream. |
+| **2** | **Employee Directory and Org** | Roster management, search and department filtering, grid/list switcher, detail profile slide-over drawer, hierarchical corporate org chart, employee registration modal. |
+| **3** | **Time and Attendance Terminal** | Live digital clock, work location selector (Office, Remote, Client Site), instant punctuality badge, daily timesheets, export functionality. |
+| **4** | **Leave and Time-Off Management** | Accrual quota cards with progress bars, submit leave request modal, manager approval ledger. |
+| **5** | **Payroll and Compensation** | Automated salary calculation, statutory tax (PPh 21) and BPJS deduction algorithms, itemized monthly payslip statement modal with official corporate branding. |
+| **6** | **Recruitment and ATS Pipeline** | Job requisition postings, 5-stage interactive hiring Kanban board, candidate rating and interview evaluation notes. |
+| **7** | **Goals, OKRs and Performance** | Q4 Review cycle tracker, department OKR cards with weight percentages, interactive progress sliders, manager feedback. |
+| **8** | **Expenses and Reimbursements** | Corporate expenditure ledger, category filtering, receipt justification, manager approval sign-off. |
+| **9** | **Compliance and Audit Logs** | Cryptographic activity trail, IP address tracking, JSON telemetry payload inspector, ISO 27001 and UU PDP compliance standards. |
+| **10** | **System Governance and RBAC** | Organization master parameters, strict RBAC policy grid, token contrast audit verification. |
+| **11** | **Automated DB Keep-Alive** | Continuous background worker executing periodic pings to keep Supabase databases active. |
 
 ---
 
-## ⚡ Supabase Free Tier Keep-Alive (Anti-Pause)
+## Supabase Database Keep-Alive
 
-Supabase automatically pauses free projects after 7 days without inbound requests. Ethereal HRMS provides **two-layer protection** to prevent this:
+Supabase pauses inactive free projects after 7 days without inbound requests. Ethereal HRMS provides two-layer protection:
 
-1. **Backend Background Worker (Active)**:
-   - The Go backend automatically starts a background goroutine that pings the Supabase database every 6 hours via `SELECT 1;`.
+1. **Backend Background Worker**:
+   - The Rust backend automatically starts a background Tokio task that pings the database every 6 hours.
    - Telemetry status can be queried at `GET /api/v1/system/status`.
-   - On-demand ping trigger available at `GET /api/v1/system/db-ping` or `POST /api/v1/system/keepalive`.
-2. **GitHub Actions Scheduled Ping (Cloud Fallback)**:
-   - A workflow in `.github/workflows/keepalive.yml` runs every 3 days using GitHub Actions cron, ensuring database activity even when your local machine is asleep.
+   - On-demand ping trigger available at `GET /api/v1/system/db-ping`.
+2. **GitHub Actions Scheduled Ping**:
+   - A scheduled workflow in `.github/workflows/db-health.yml` runs every 3 days using GitHub Actions cron.
 
 ---
 
-## 🔐 Default Demo Accounts & Personas
+## Authentication and Sandbox Playground
 
-Each demo persona can be selected with **1-click** on the Login page or toggled live via the top-bar role selector:
+Production access is strictly governed by corporate Single Sign-On (SSO) and RBAC policies.
 
-| Role | Email | Password | Scope & Permissions |
-|---|---|---|---|
-| **Super Admin** | `admin@ethereal.hr` | `password123` | Full access across all modules, employee deletion, and system governance. |
-| **HR Director** | `hr@ethereal.hr` | `password123` | Manage employees, execute payroll calculations, approve leaves, post requisitions. |
-| **Team Lead / Manager** | `devlead@ethereal.hr` | `password123` | Department attendance review, team leave approvals, evaluate team OKRs. |
-| **Senior Employee** | `employee@ethereal.hr` | `password123` | Self clock in/out, submit vacation requests, view personal payslips, adjust goal sliders. |
+For sandbox evaluation and automated testing without modifying production data records, an isolated in-memory sandbox session is provided:
+
+- **Sandbox Admin**: `sandbox.admin@ethereal.com`
+- **Environment**: Isolated per-token session (7-day TTL)
+- **API Sandbox Gateway**: `/api/v1/sandbox/*`
+- **Session Reset**: `POST /api/v1/sandbox/reset` (or via top-bar Reset Sandbox button)
 
 ---
 
-## 🛠️ Quickstart & Local Setup
+## Quickstart and Local Setup
 
 ### 1. Prerequisites
 - **Node.js**: v20+ or v22+
@@ -152,37 +152,36 @@ pnpm build
 
 ---
 
-## 🛡️ Enterprise Git Governance (Husky & Commitlint)
+## Enterprise Git Governance (Husky and Commitlint)
 
-This repository enforces **Conventional Commits** via **Husky** and **Commitlint**:
+This repository enforces Conventional Commits via Husky and Commitlint:
 
 ```bash
-git commit -m "feat(payroll): support indonesian bpjs keteanagakerjaan deductions" # ✅ Allowed
-git commit -m "updated stuff"                                                       # ❌ Rejected by commitlint
+git commit -m "feat(payroll): support indonesian bpjs keteanagakerjaan deductions"
+git commit -m "updated stuff" # rejected by commitlint
 ```
 
 Supported commit prefixes: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
 
 ---
 
-## 🤝 Community, Contribution & Funding
+## Community and Contribution
 
-We welcome open-source contributions! Please check our community guidelines:
+Contributions are welcome. Please review our project documentation:
 
-- **[CONTRIBUTING.md](CONTRIBUTING.md)**: Development setup, coding standards, Ethereal UI token rules, and PR workflow.
-- **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)**: Contributor Covenant v2.1 code of conduct.
-- **[SECURITY.md](SECURITY.md)**: Security policy and private vulnerability disclosure process.
-- **[FUNDING.yml](.github/FUNDING.yml)**: Support our open-source development via GitHub Sponsors or Open Collective.
+- [CONTRIBUTING.md](CONTRIBUTING.md): Development setup, coding standards, Ethereal UI token rules, and PR workflow.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): Contributor Covenant v2.1 code of conduct.
+- [SECURITY.md](SECURITY.md): Security policy and private vulnerability disclosure process.
 
 ---
 
-## 🎨 Ethereal UI Design System Guidelines
+## Ethereal UI Design System Guidelines
 
-This project strictly adheres to `ETHEREAL_AGENT_GUIDE.md`:
+This project strictly adheres to ETHEREAL_AGENT_GUIDE.md:
 - **Dark-First Canvas:** Deep zinc `#09090b` canvas with `#121215` elevated panels.
 - **Strict Semantic Pairing:** Every `bg-primary` element is explicitly paired with `text-primary-foreground` to ensure WCAG 2.1 AA compliance across all 870+ OKLCH community themes.
 - **Tailwind CSS v4 Native:** Pure `@theme inline` variables with zero legacy configuration.
 
 ---
 
-*Authored for the Ethereal UI Ecosystem & Enterprise Human Resource Management.*
+*Authored for the Ethereal UI Ecosystem and Enterprise Human Resource Management.*

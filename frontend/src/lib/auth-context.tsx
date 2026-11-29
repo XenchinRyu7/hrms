@@ -22,34 +22,6 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const DEMO_ACCOUNTS = [
-  {
-    role: "admin" as const,
-    email: "admin@ethereal.hr",
-    name: "Alex Thorne (Super Admin)",
-  },
-  {
-    role: "admin" as const,
-    email: "sandbox.admin@ethereal.com",
-    name: "Sandbox Admin (Isolated Mode)",
-  },
-  {
-    role: "hr_manager" as const,
-    email: "hr@ethereal.hr",
-    name: "Elena Rostova (HR Lead)",
-  },
-  {
-    role: "manager" as const,
-    email: "devlead@ethereal.hr",
-    name: "Marcus Vance (Tech Lead)",
-  },
-  {
-    role: "employee" as const,
-    email: "employee@ethereal.hr",
-    name: "Sarah Jenkins (Fullstack)",
-  },
-];
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -112,11 +84,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const switchRole = async (
-    targetRole: "admin" | "hr_manager" | "manager" | "employee",
+    _targetRole: "admin" | "hr_manager" | "manager" | "employee",
   ) => {
-    const account = DEMO_ACCOUNTS.find((a) => a.role === targetRole);
-    if (!account) return;
-    await login(account.email, "password123");
+    // Role assignment in production is governed via corporate RBAC policies
   };
 
   return (
