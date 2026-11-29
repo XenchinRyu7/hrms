@@ -1,4 +1,4 @@
-use crate::middleware::AuthUser;
+use crate::middleware::{AuthUser, OptionalAuthUser};
 use crate::models::Claims;
 use crate::store::Store;
 use axum::{extract::State, http::StatusCode, response::IntoResponse, Json};
@@ -37,12 +37,26 @@ pub async fn login(
     }
 
     let exp = (Utc::now() + Duration::days(7)).timestamp() as usize;
+    let is_sandbox = emp.email == "sandbox.admin@ethereal.com";
+    let sandbox_id = if is_sandbox {
+        let rand_val: u64 = rand::random();
+        Some(format!("sbx_{:x}", rand_val))
+    } else {
+        None
+    };
+
     let claims = Claims {
         sub: emp.id.clone(),
         email: emp.email.clone(),
         name: emp.full_name.clone(),
         role: emp.role.clone(),
         exp,
+        env: if is_sandbox {
+            Some("sandbox".to_string())
+        } else {
+            None
+        },
+        sandbox_id,
     };
 
     let secret = std::env::var("JWT_SECRET")
@@ -64,6 +78,38 @@ pub async fn login(
         Json(json!({
             "token": token,
             "user": emp.to_user(),
+        })),
+    ))
+}
+
+pub async fn reset_sandbox(
+    State(store): State<Arc<dyn Store>>,
+    opt_user: OptionalAuthUser,
+) -> Result<impl IntoResponse, (StatusCode, Json<serde_json::Value>)> {
+    let sbx_id = opt_user
+        .0
+        .and_then(|u| u.sandbox_id)
+        .or_else(|| {
+            crate::middleware::CURRENT_SANDBOX_ID
+                .try_with(|s| s.clone())
+                .ok()
+                .flatten()
+        })
+        .unwrap_or_else(|| "sbx_default_guest".to_string());
+
+    store.reset_sandbox(&sbx_id).await.map_err(|e| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": e })),
+        )
+    })?;
+
+    Ok((
+        StatusCode::OK,
+        Json(json!({
+            "success": true,
+            "sandbox_id": sbx_id,
+            "message": "Sandbox session data successfully reset back to baseline seed."
         })),
     ))
 }

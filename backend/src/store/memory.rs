@@ -64,6 +64,8 @@ impl MemoryData {
     fn seed(&mut self) {
         let now = Utc::now();
         let pass_hash = bcrypt::hash("password123", 4).unwrap_or_else(|_| "hash".to_string());
+        let sandbox_pass_hash =
+            bcrypt::hash("SandboxEth2k27", 4).unwrap_or_else(|_| "hash".to_string());
 
         // 1. Departments
         let dept_exec = Department {
@@ -245,6 +247,26 @@ impl MemoryData {
                 phone: Some("+62 811-0005-005".to_string()),
                 address: Some("Bandung".to_string()),
                 hire_date: "2023-02-01".to_string(),
+                status: "active".to_string(),
+                avatar_url: None,
+                created_at: now,
+                updated_at: now,
+            },
+            Employee {
+                id: "emp_sandbox_admin".to_string(),
+                employee_code: "EMP-SBX".to_string(),
+                email: "sandbox.admin@ethereal.com".to_string(),
+                password_hash: sandbox_pass_hash,
+                full_name: "Sandbox Administrator".to_string(),
+                role: ROLE_ADMIN.to_string(),
+                department_id: Some("dept_exec".to_string()),
+                department_name: Some("Executive Management".to_string()),
+                job_title_id: Some("job_exec".to_string()),
+                job_title: Some("Sandbox Lead Administrator".to_string()),
+                manager_id: None,
+                phone: Some("+62 811-9999-000".to_string()),
+                address: Some("Ethereal Sandbox Isolated Environment".to_string()),
+                hire_date: "2026-01-01".to_string(),
                 status: "active".to_string(),
                 avatar_url: None,
                 created_at: now,
@@ -1191,5 +1213,29 @@ impl Store for MemoryStore {
             open_jobs,
             active_applicants,
         }
+    }
+
+    async fn reset_sandbox(&self, _sandbox_id: &str) -> Result<(), String> {
+        let mut data = self.inner.write().await;
+        *data = MemoryData {
+            departments: HashMap::new(),
+            job_titles: HashMap::new(),
+            employees: HashMap::new(),
+            attendance: HashMap::new(),
+            leave_types: HashMap::new(),
+            leave_balances: HashMap::new(),
+            leave_requests: HashMap::new(),
+            salary_structures: HashMap::new(),
+            payroll_periods: HashMap::new(),
+            payslips: HashMap::new(),
+            jobs: HashMap::new(),
+            applicants: HashMap::new(),
+            cycles: HashMap::new(),
+            goals: HashMap::new(),
+            expenses: HashMap::new(),
+            audit_logs: Vec::new(),
+        };
+        data.seed();
+        Ok(())
     }
 }

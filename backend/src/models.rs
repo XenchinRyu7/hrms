@@ -52,6 +52,10 @@ pub struct Claims {
     pub name: String,
     pub role: String,
     pub exp: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub env: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sandbox_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]

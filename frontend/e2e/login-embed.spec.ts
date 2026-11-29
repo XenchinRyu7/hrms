@@ -48,4 +48,17 @@ test.describe("Login Embed & Query Parameter Autofill", () => {
     await expect(emailInput).toHaveValue("postmessage@ethereal.hr");
     await expect(passwordInput).toHaveValue("postmessagepass");
   });
+
+  test("logs in with sandbox admin credentials and displays Sandbox Mode badge", async ({
+    page,
+  }) => {
+    await page.goto(
+      "/login?email=sandbox.admin@ethereal.com&password=SandboxEth2k27&auto=true",
+    );
+
+    await page.waitForURL((url) => url.pathname === "/", { timeout: 10000 });
+    await expect(page.getByText("Sandbox Mode")).toBeVisible({
+      timeout: 10000,
+    });
+  });
 });

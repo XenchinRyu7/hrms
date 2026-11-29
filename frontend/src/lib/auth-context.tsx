@@ -29,6 +29,11 @@ export const DEMO_ACCOUNTS = [
     name: "Alex Thorne (Super Admin)",
   },
   {
+    role: "admin" as const,
+    email: "sandbox.admin@ethereal.com",
+    name: "Sandbox Admin (Isolated Mode)",
+  },
+  {
     role: "hr_manager" as const,
     email: "hr@ethereal.hr",
     name: "Elena Rostova (HR Lead)",

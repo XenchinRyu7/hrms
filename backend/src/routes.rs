@@ -125,9 +125,19 @@ pub fn create_router(store: Arc<dyn Store>) -> Router {
             "/performance/goals/{id}",
             put(handlers::performance::update_goal),
         )
+        // Sandbox Management
+        .route("/sandbox/reset", post(handlers::auth::reset_sandbox))
         // Audit
         .route("/audit/logs", get(handlers::audit::list_audit_logs))
         .with_state(store);
 
-    Router::new().nest("/api/v1", api_v1).layer(cors)
+    let api_v1_sandbox = api_v1.clone();
+
+    Router::new()
+        .nest("/api/v1", api_v1)
+        .nest("/api/v1/sandbox", api_v1_sandbox)
+        .layer(axum::middleware::from_fn(
+            crate::middleware::sandbox_context_middleware,
+        ))
+        .layer(cors)
 }

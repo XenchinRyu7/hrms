@@ -21,6 +21,8 @@ import {
   KeyRound,
   Sun,
   Moon,
+  RotateCcw,
+  FlaskConical,
 } from "lucide-react";
 
 import {
@@ -36,6 +38,7 @@ import {
   NotificationCenter,
 } from "@etherealui/react";
 import { useAuth } from "../../lib/auth-context";
+import { api } from "../../lib/api";
 import { useNav, NavLink } from "../../lib/nav-context";
 import { useTheme, THEME_OPTIONS } from "../../lib/theme-context";
 import { useNotification } from "../../lib/notification-context";
@@ -152,6 +155,22 @@ export function HRMSAppShell({
   const { notifications, markAsRead, markAllAsRead, clearAll, dismiss } =
     useNotification();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+  const isSandbox =
+    user?.email === "sandbox.admin@ethereal.com" ||
+    user?.employee_code === "EMP-SBX";
+
+  const handleResetSandbox = async () => {
+    if (!confirm("Reset semua data simulasi sandbox ke kondisi awal?")) return;
+    setIsResetting(true);
+    try {
+      await api.resetSandbox();
+      window.location.reload();
+    } catch (err: any) {
+      alert("Gagal mereset sandbox: " + (err.message || "Unknown error"));
+      setIsResetting(false);
+    }
+  };
 
   const normalizePath = (p: string) => p.replace(/\/+$/, "") || "/";
   const effectivePath = navCurrentPath || propCurrentPath || activePath || "/";
@@ -358,6 +377,29 @@ export function HRMSAppShell({
               >
                 Jakarta HQ &bull; UTC+7
               </Badge>
+              {isSandbox && (
+                <div className="flex items-center gap-2 pl-2 border-l border-border">
+                  <Badge
+                    variant="secondary"
+                    className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-[10px] font-semibold flex items-center gap-1 py-0.5 px-2"
+                  >
+                    <FlaskConical className="h-3 w-3" />
+                    <span>Sandbox Mode</span>
+                  </Badge>
+                  <button
+                    type="button"
+                    onClick={handleResetSandbox}
+                    disabled={isResetting}
+                    className="flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md border border-border bg-muted/50 hover:bg-muted text-foreground transition cursor-pointer disabled:opacity-50"
+                    title="Reset seluruh simulasi sandbox ke kondisi awal"
+                  >
+                    <RotateCcw
+                      className={`h-3 w-3 ${isResetting ? "animate-spin" : ""}`}
+                    />
+                    <span className="hidden sm:inline">Reset</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 

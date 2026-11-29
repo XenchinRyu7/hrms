@@ -328,4 +328,14 @@ export const api = {
   // Audit Logs
   getAuditLogs: (limit?: number) =>
     request<AuditLog[]>(`/audit/logs?limit=${limit || 50}`),
+
+  // Sandbox
+  resetSandbox: () =>
+    request<{ success: boolean; message: string; sandbox_id: string }>(
+      "/sandbox/reset",
+      {
+        method: "POST",
+        body: JSON.stringify({}),
+      },
+    ),
 };

@@ -21,7 +21,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let cfg = config::Config::from_env();
     let memory_store = store::memory::MemoryStore::new();
-    let store_arc: Arc<dyn store::Store> = Arc::new(memory_store);
+    let sandbox_manager = Arc::new(store::sandbox::SandboxManager::new());
+    let routed_store = store::RoutedStore::new(Arc::new(memory_store), sandbox_manager.clone());
+    let store_arc: Arc<dyn store::Store> = Arc::new(routed_store);
+
+    // Periodic cleanup of expired 7-day sandbox sessions
+    let cleanup_manager = sandbox_manager.clone();
+    tokio::spawn(async move {
+        let mut interval = tokio::time::interval(std::time::Duration::from_secs(3600));
+        loop {
+            interval.tick().await;
+            let purged = cleanup_manager.cleanup_expired().await;
+            if purged > 0 {
+                tracing::info!("Purged {} expired 7-day sandbox session(s)", purged);
+            }
+        }
+    });
 
     let app = routes::create_router(store_arc);
 
