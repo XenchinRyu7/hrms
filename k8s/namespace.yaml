@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hrms-monolith
+  labels:
+    app.kubernetes.io/part-of: ethereal-hrms
+    architecture: monolith
