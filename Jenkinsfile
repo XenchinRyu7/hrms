@@ -26,7 +26,8 @@ spec:
           mountPath: /cache
   volumes:
     - name: kaniko-cache
-      emptyDir: {}
+      persistentVolumeClaim:
+        claimName: jenkins-build-cache
 '''
         }
     }
@@ -67,7 +68,8 @@ spec:
                                         --dockerfile "${WORKSPACE}/backend/Dockerfile" \
                                         --destination "${BACKEND_IMAGE}:${IMAGE_TAG}" \
                                         --destination "${BACKEND_IMAGE}:latest" \
-                                        --cache=true
+                                        --cache=true \
+                                        --cache-dir=/cache
                                 '''
                             }
                         }
@@ -88,7 +90,8 @@ spec:
                                         --dockerfile "${WORKSPACE}/frontend/Dockerfile" \
                                         --destination "${FRONTEND_IMAGE}:${IMAGE_TAG}" \
                                         --destination "${FRONTEND_IMAGE}:latest" \
-                                        --cache=true
+                                        --cache=true \
+                                        --cache-dir=/cache
                                 '''
                             }
                         }
