@@ -1,0 +1,18 @@
+[package]
+name = "auth-svc"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+shared-kernel = { path = "../shared-kernel" }
+axum.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+bcrypt.workspace = true
+chrono.workspace = true
+rand.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+sqlx.workspace = true

@@ -1,0 +1,17 @@
+[package]
+name = "shared-kernel"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+axum.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jsonwebtoken.workspace = true
+chrono.workspace = true
+rand.workspace = true
+tracing.workspace = true
+sqlx.workspace = true
+rskafka.workspace = true
+futures.workspace = true

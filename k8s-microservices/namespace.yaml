@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hrms-microservices
+  labels:
+    app.kubernetes.io/part-of: ethereal-hrms
+    architecture: microservices

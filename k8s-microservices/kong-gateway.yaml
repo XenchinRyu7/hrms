@@ -1,0 +1,147 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kong-declarative-config
+  namespace: hrms-microservices
+data:
+  kong.yml: |
+    _format_version: "3.0"
+    _transform: true
+
+    plugins:
+      - name: correlation-id
+        config:
+          header_name: X-Request-ID
+          generator: uuid
+          echo_downstream: true
+      - name: rate-limiting
+        config:
+          minute: 300
+          policy: local
+
+    services:
+      - name: auth-service
+        url: http://auth-svc:8081
+        routes:
+          - name: auth-routes
+            paths:
+              - /api/v1/auth
+              - /api/v1/sandbox
+            strip_path: false
+
+      - name: core-hr-service
+        url: http://core-hr-svc:8082
+        routes:
+          - name: core-hr-routes
+            paths:
+              - /api/v1/employees
+              - /api/v1/departments
+              - /api/v1/job-titles
+              - /api/v1/recruitment
+              - /api/v1/performance
+              - /api/v1/dashboard
+              - /api/v1/system
+              - /api/v1/health
+            strip_path: false
+
+      - name: workforce-service
+        url: http://workforce-svc:8083
+        routes:
+          - name: workforce-routes
+            paths:
+              - /api/v1/attendance
+              - /api/v1/leave
+            strip_path: false
+
+      - name: payroll-service
+        url: http://payroll-svc:8084
+        routes:
+          - name: payroll-routes
+            paths:
+              - /api/v1/payroll
+              - /api/v1/expenses
+            strip_path: false
+
+      - name: audit-service
+        url: http://audit-svc:8085
+        routes:
+          - name: audit-routes
+            paths:
+              - /api/v1/audit
+            strip_path: false
+
+      - name: frontend-service
+        url: http://frontend:80
+        routes:
+          - name: frontend-routes
+            paths:
+              - /
+            strip_path: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kong-gateway
+  namespace: hrms-microservices
+  labels:
+    app: kong-gateway
+    tier: gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kong-gateway
+  template:
+    metadata:
+      labels:
+        app: kong-gateway
+        tier: gateway
+    spec:
+      containers:
+        - name: kong
+          image: kong:3.8
+          env:
+            - name: KONG_DATABASE
+              value: "off"
+            - name: KONG_DECLARATIVE_CONFIG
+              value: /kong/declarative/kong.yml
+            - name: KONG_PROXY_LISTEN
+              value: 0.0.0.0:8000
+            - name: KONG_ADMIN_LISTEN
+              value: "off"
+            - name: KONG_PROXY_ACCESS_LOG
+              value: /dev/stdout
+            - name: KONG_PROXY_ERROR_LOG
+              value: /dev/stderr
+          ports:
+            - containerPort: 8000
+              name: proxy
+          volumeMounts:
+            - name: kong-config
+              mountPath: /kong/declarative
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: kong-config
+          configMap:
+            name: kong-declarative-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kong-proxy
+  namespace: hrms-microservices
+  labels:
+    app: kong-gateway
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: 8000
+      name: http
+  selector:
+    app: kong-gateway
