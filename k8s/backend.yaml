@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: ghcr.io/xenchinryu7/hrms-backend:latest
+          image: ghcr.io/xenchinryu7/hrms-backend:1-193f538
           imagePullPolicy: Always
           ports:
             - containerPort: 8080
