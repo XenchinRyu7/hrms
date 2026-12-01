@@ -6,7 +6,16 @@ apiVersion: v1
 kind: Pod
 spec:
   containers:
-    - name: kaniko
+    - name: kaniko-backend
+      image: gcr.io/kaniko-project/executor:debug
+      command:
+        - sleep
+      args:
+        - 99d
+      volumeMounts:
+        - name: kaniko-cache
+          mountPath: /cache
+    - name: kaniko-frontend
       image: gcr.io/kaniko-project/executor:debug
       command:
         - sleep
@@ -42,43 +51,47 @@ spec:
             }
         }
 
-        stage('Build & Push Backend Image (Kaniko)') {
-            steps {
-                container('kaniko') {
-                    withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
-                        sh '''
-                            mkdir -p /kaniko/.docker
-                            AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
-                            printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
+        stage('Build & Push Images (Parallel)') {
+            parallel {
+                stage('Backend Image') {
+                    steps {
+                        container('kaniko-backend') {
+                            withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                                sh '''
+                                    mkdir -p /kaniko/.docker
+                                    AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
+                                    printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
 
-                            /kaniko/executor \
-                                --context "${WORKSPACE}/backend" \
-                                --dockerfile "${WORKSPACE}/backend/Dockerfile" \
-                                --destination "${BACKEND_IMAGE}:${IMAGE_TAG}" \
-                                --destination "${BACKEND_IMAGE}:latest" \
-                                --cache=true
-                        '''
+                                    /kaniko/executor \
+                                        --context "${WORKSPACE}/backend" \
+                                        --dockerfile "${WORKSPACE}/backend/Dockerfile" \
+                                        --destination "${BACKEND_IMAGE}:${IMAGE_TAG}" \
+                                        --destination "${BACKEND_IMAGE}:latest" \
+                                        --cache=true
+                                '''
+                            }
+                        }
                     }
                 }
-            }
-        }
 
-        stage('Build & Push Frontend Image (Kaniko)') {
-            steps {
-                container('kaniko') {
-                    withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
-                        sh '''
-                            mkdir -p /kaniko/.docker
-                            AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
-                            printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
+                stage('Frontend Image') {
+                    steps {
+                        container('kaniko-frontend') {
+                            withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                                sh '''
+                                    mkdir -p /kaniko/.docker
+                                    AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
+                                    printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
 
-                            /kaniko/executor \
-                                --context "${WORKSPACE}/frontend" \
-                                --dockerfile "${WORKSPACE}/frontend/Dockerfile" \
-                                --destination "${FRONTEND_IMAGE}:${IMAGE_TAG}" \
-                                --destination "${FRONTEND_IMAGE}:latest" \
-                                --cache=true
-                        '''
+                                    /kaniko/executor \
+                                        --context "${WORKSPACE}/frontend" \
+                                        --dockerfile "${WORKSPACE}/frontend/Dockerfile" \
+                                        --destination "${FRONTEND_IMAGE}:${IMAGE_TAG}" \
+                                        --destination "${FRONTEND_IMAGE}:latest" \
+                                        --cache=true
+                                '''
+                            }
+                        }
                     }
                 }
             }
