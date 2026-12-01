@@ -1,50 +1,85 @@
 pipeline {
-    agent any
+    agent {
+        kubernetes {
+            yaml '''
+apiVersion: v1
+kind: Pod
+spec:
+  containers:
+    - name: kaniko
+      image: gcr.io/kaniko-project/executor:debug
+      command:
+        - sleep
+      args:
+        - 99d
+      volumeMounts:
+        - name: kaniko-cache
+          mountPath: /cache
+  volumes:
+    - name: kaniko-cache
+      emptyDir: {}
+'''
+        }
+    }
 
     environment {
         REGISTRY       = "ghcr.io"
         REPO_OWNER     = "xenchinryu7"
         BACKEND_IMAGE  = "${REGISTRY}/${REPO_OWNER}/hrms-backend"
         FRONTEND_IMAGE = "${REGISTRY}/${REPO_OWNER}/hrms-frontend"
-        IMAGE_TAG      = "${env.BUILD_NUMBER}-${env.GIT_COMMIT.take(7)}"
         GIT_REPO_URL   = "https://github.com/XenchinRyu7/hrms.git"
         TARGET_BRANCH  = "monolith"
     }
 
     stages {
-        stage('Checkout') {
+        stage('Prepare Metadata') {
             steps {
-                checkout scm
                 script {
                     env.SHORT_SHA = sh(script: "git rev-parse --short HEAD", returnStdout: true).trim()
                     env.IMAGE_TAG = "${env.BUILD_NUMBER}-${env.SHORT_SHA}"
                 }
-                echo "Building Monolith Snapshot Tag: ${env.IMAGE_TAG}"
+                echo "Building Monolith Snapshot Tag with Kaniko: ${env.IMAGE_TAG}"
             }
         }
 
-        stage('Build & Push Backend Image') {
+        stage('Build & Push Backend Image (Kaniko)') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
-                    sh '''
-                        echo "$REG_PASS" | docker login $REGISTRY -u "$REG_USER" --password-stdin
-                        docker build -t $BACKEND_IMAGE:$IMAGE_TAG -t $BACKEND_IMAGE:latest ./backend
-                        docker push $BACKEND_IMAGE:$IMAGE_TAG
-                        docker push $BACKEND_IMAGE:latest
-                    '''
+                container('kaniko') {
+                    withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                        sh '''
+                            mkdir -p /kaniko/.docker
+                            AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
+                            printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
+
+                            /kaniko/executor \
+                                --context "${WORKSPACE}/backend" \
+                                --dockerfile "${WORKSPACE}/backend/Dockerfile" \
+                                --destination "${BACKEND_IMAGE}:${IMAGE_TAG}" \
+                                --destination "${BACKEND_IMAGE}:latest" \
+                                --cache=true
+                        '''
+                    }
                 }
             }
         }
 
-        stage('Build & Push Frontend Image') {
+        stage('Build & Push Frontend Image (Kaniko)') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
-                    sh '''
-                        echo "$REG_PASS" | docker login $REGISTRY -u "$REG_USER" --password-stdin
-                        docker build -t $FRONTEND_IMAGE:$IMAGE_TAG -t $FRONTEND_IMAGE:latest ./frontend
-                        docker push $FRONTEND_IMAGE:$IMAGE_TAG
-                        docker push $FRONTEND_IMAGE:latest
-                    '''
+                container('kaniko') {
+                    withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                        sh '''
+                            mkdir -p /kaniko/.docker
+                            AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
+                            printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
+
+                            /kaniko/executor \
+                                --context "${WORKSPACE}/frontend" \
+                                --dockerfile "${WORKSPACE}/frontend/Dockerfile" \
+                                --destination "${FRONTEND_IMAGE}:${IMAGE_TAG}" \
+                                --destination "${FRONTEND_IMAGE}:latest" \
+                                --cache=true
+                        '''
+                    }
                 }
             }
         }
@@ -52,7 +87,6 @@ pipeline {
         stage('Update GitOps Manifests') {
             when {
                 expression {
-                    // Prevent infinite loop when Jenkins pushes manifest update commit
                     def msg = sh(script: "git log -1 --pretty=%B", returnStdout: true).trim()
                     return !msg.contains("[skip ci]")
                 }
@@ -78,11 +112,8 @@ pipeline {
     }
 
     post {
-        always {
-            sh 'docker logout $REGISTRY || true'
-        }
         success {
-            echo "Build & GitOps update complete. Argo CD will sync ${TARGET_BRANCH} to RKE."
+            echo "Kaniko build & GitOps update complete. Argo CD will sync ${TARGET_BRANCH} to RKE."
         }
     }
 }
