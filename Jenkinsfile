@@ -57,10 +57,11 @@ spec:
     }
 
     environment {
-        REGISTRY       = "ghcr.io"
-        REPO_OWNER     = "xenchinryu7"
-        GIT_REPO_URL   = "https://github.com/XenchinRyu7/hrms.git"
-        TARGET_BRANCH  = "microservices"
+        REGISTRY         = "ghcr.io"
+        REPO_OWNER       = "xenchinryu7"
+        GIT_REPO_URL     = "https://github.com/XenchinRyu7/hrms.git"
+        TARGET_BRANCH    = "microservices"
+        CARGO_BUILD_JOBS = "2"
     }
 
     stages {
@@ -70,27 +71,28 @@ spec:
                     env.SHORT_SHA = sh(script: "git rev-parse --short HEAD", returnStdout: true).trim()
                     env.IMAGE_TAG = "${env.BUILD_NUMBER}-${env.SHORT_SHA}"
                 }
-                echo "Building Microservices Snapshot Tag with Kaniko: ${env.IMAGE_TAG}"
+                echo "Building Microservices Snapshot Tag with Kaniko + cargo-chef: ${env.IMAGE_TAG}"
             }
         }
 
-        stage('Build & Push All Microservices (Parallel)') {
+        stage('Build Batch 1 (auth-svc, core-hr-svc, frontend)') {
             parallel {
                 stage('auth-svc') {
                     steps {
                         container('kaniko-auth') {
                             withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
                                 sh '''
-                                    mkdir -p /kaniko/.docker
+                                    mkdir -p /kaniko/.docker /cache/auth-svc
                                     AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
                                     printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
                                     /kaniko/executor \
                                         --context "${WORKSPACE}/services" \
                                         --dockerfile "${WORKSPACE}/services/Dockerfile" \
                                         --build-arg SERVICE_NAME=auth-svc \
+                                        --build-arg CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS} \
                                         --destination "${REGISTRY}/${REPO_OWNER}/hrms-auth-svc:${IMAGE_TAG}" \
                                         --destination "${REGISTRY}/${REPO_OWNER}/hrms-auth-svc:latest" \
-                                        --cache=true --cache-dir=/cache
+                                        --cache=true --cache-dir=/cache/auth-svc
                                 '''
                             }
                         }
@@ -101,76 +103,17 @@ spec:
                         container('kaniko-core-hr') {
                             withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
                                 sh '''
-                                    mkdir -p /kaniko/.docker
+                                    mkdir -p /kaniko/.docker /cache/core-hr-svc
                                     AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
                                     printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
                                     /kaniko/executor \
                                         --context "${WORKSPACE}/services" \
                                         --dockerfile "${WORKSPACE}/services/Dockerfile" \
                                         --build-arg SERVICE_NAME=core-hr-svc \
+                                        --build-arg CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS} \
                                         --destination "${REGISTRY}/${REPO_OWNER}/hrms-core-hr-svc:${IMAGE_TAG}" \
                                         --destination "${REGISTRY}/${REPO_OWNER}/hrms-core-hr-svc:latest" \
-                                        --cache=true --cache-dir=/cache
-                                '''
-                            }
-                        }
-                    }
-                }
-                stage('workforce-svc') {
-                    steps {
-                        container('kaniko-workforce') {
-                            withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
-                                sh '''
-                                    mkdir -p /kaniko/.docker
-                                    AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
-                                    printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
-                                    /kaniko/executor \
-                                        --context "${WORKSPACE}/services" \
-                                        --dockerfile "${WORKSPACE}/services/Dockerfile" \
-                                        --build-arg SERVICE_NAME=workforce-svc \
-                                        --destination "${REGISTRY}/${REPO_OWNER}/hrms-workforce-svc:${IMAGE_TAG}" \
-                                        --destination "${REGISTRY}/${REPO_OWNER}/hrms-workforce-svc:latest" \
-                                        --cache=true --cache-dir=/cache
-                                '''
-                            }
-                        }
-                    }
-                }
-                stage('payroll-svc') {
-                    steps {
-                        container('kaniko-payroll') {
-                            withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
-                                sh '''
-                                    mkdir -p /kaniko/.docker
-                                    AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
-                                    printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
-                                    /kaniko/executor \
-                                        --context "${WORKSPACE}/services" \
-                                        --dockerfile "${WORKSPACE}/services/Dockerfile" \
-                                        --build-arg SERVICE_NAME=payroll-svc \
-                                        --destination "${REGISTRY}/${REPO_OWNER}/hrms-payroll-svc:${IMAGE_TAG}" \
-                                        --destination "${REGISTRY}/${REPO_OWNER}/hrms-payroll-svc:latest" \
-                                        --cache=true --cache-dir=/cache
-                                '''
-                            }
-                        }
-                    }
-                }
-                stage('audit-svc') {
-                    steps {
-                        container('kaniko-audit') {
-                            withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
-                                sh '''
-                                    mkdir -p /kaniko/.docker
-                                    AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
-                                    printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
-                                    /kaniko/executor \
-                                        --context "${WORKSPACE}/services" \
-                                        --dockerfile "${WORKSPACE}/services/Dockerfile" \
-                                        --build-arg SERVICE_NAME=audit-svc \
-                                        --destination "${REGISTRY}/${REPO_OWNER}/hrms-audit-svc:${IMAGE_TAG}" \
-                                        --destination "${REGISTRY}/${REPO_OWNER}/hrms-audit-svc:latest" \
-                                        --cache=true --cache-dir=/cache
+                                        --cache=true --cache-dir=/cache/core-hr-svc
                                 '''
                             }
                         }
@@ -181,7 +124,7 @@ spec:
                         container('kaniko-frontend') {
                             withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
                                 sh '''
-                                    mkdir -p /kaniko/.docker
+                                    mkdir -p /kaniko/.docker /cache/frontend
                                     AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
                                     printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
                                     /kaniko/executor \
@@ -189,7 +132,75 @@ spec:
                                         --dockerfile "${WORKSPACE}/frontend/Dockerfile" \
                                         --destination "${REGISTRY}/${REPO_OWNER}/hrms-frontend:${IMAGE_TAG}" \
                                         --destination "${REGISTRY}/${REPO_OWNER}/hrms-frontend:latest" \
-                                        --cache=true --cache-dir=/cache
+                                        --cache=true --cache-dir=/cache/frontend
+                                '''
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Build Batch 2 (workforce-svc, payroll-svc, audit-svc)') {
+            parallel {
+                stage('workforce-svc') {
+                    steps {
+                        container('kaniko-workforce') {
+                            withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                                sh '''
+                                    mkdir -p /kaniko/.docker /cache/workforce-svc
+                                    AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
+                                    printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
+                                    /kaniko/executor \
+                                        --context "${WORKSPACE}/services" \
+                                        --dockerfile "${WORKSPACE}/services/Dockerfile" \
+                                        --build-arg SERVICE_NAME=workforce-svc \
+                                        --build-arg CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS} \
+                                        --destination "${REGISTRY}/${REPO_OWNER}/hrms-workforce-svc:${IMAGE_TAG}" \
+                                        --destination "${REGISTRY}/${REPO_OWNER}/hrms-workforce-svc:latest" \
+                                        --cache=true --cache-dir=/cache/workforce-svc
+                                '''
+                            }
+                        }
+                    }
+                }
+                stage('payroll-svc') {
+                    steps {
+                        container('kaniko-payroll') {
+                            withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                                sh '''
+                                    mkdir -p /kaniko/.docker /cache/payroll-svc
+                                    AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
+                                    printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
+                                    /kaniko/executor \
+                                        --context "${WORKSPACE}/services" \
+                                        --dockerfile "${WORKSPACE}/services/Dockerfile" \
+                                        --build-arg SERVICE_NAME=payroll-svc \
+                                        --build-arg CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS} \
+                                        --destination "${REGISTRY}/${REPO_OWNER}/hrms-payroll-svc:${IMAGE_TAG}" \
+                                        --destination "${REGISTRY}/${REPO_OWNER}/hrms-payroll-svc:latest" \
+                                        --cache=true --cache-dir=/cache/payroll-svc
+                                '''
+                            }
+                        }
+                    }
+                }
+                stage('audit-svc') {
+                    steps {
+                        container('kaniko-audit') {
+                            withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                                sh '''
+                                    mkdir -p /kaniko/.docker /cache/audit-svc
+                                    AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
+                                    printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
+                                    /kaniko/executor \
+                                        --context "${WORKSPACE}/services" \
+                                        --dockerfile "${WORKSPACE}/services/Dockerfile" \
+                                        --build-arg SERVICE_NAME=audit-svc \
+                                        --build-arg CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS} \
+                                        --destination "${REGISTRY}/${REPO_OWNER}/hrms-audit-svc:${IMAGE_TAG}" \
+                                        --destination "${REGISTRY}/${REPO_OWNER}/hrms-audit-svc:latest" \
+                                        --cache=true --cache-dir=/cache/audit-svc
                                 '''
                             }
                         }
