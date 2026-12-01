@@ -33,7 +33,29 @@ struct MemoryData {
 
 impl MemoryStore {
     pub fn new() -> Self {
-        let mut data = MemoryData {
+        let mut data = MemoryData::empty();
+        data.seed();
+
+        MemoryStore {
+            inner: Arc::new(RwLock::new(data)),
+        }
+    }
+
+    /// Create an isolated sandbox store with only reference catalogs and the sandbox admin account.
+    /// No production employee profiles or transactional records are seeded.
+    pub fn new_sandbox() -> Self {
+        let mut data = MemoryData::empty();
+        data.seed_sandbox();
+
+        MemoryStore {
+            inner: Arc::new(RwLock::new(data)),
+        }
+    }
+}
+
+impl MemoryData {
+    fn empty() -> Self {
+        Self {
             departments: HashMap::new(),
             job_titles: HashMap::new(),
             employees: HashMap::new(),
@@ -50,32 +72,24 @@ impl MemoryStore {
             goals: HashMap::new(),
             expenses: HashMap::new(),
             audit_logs: Vec::new(),
-        };
-
-        data.seed();
-
-        MemoryStore {
-            inner: Arc::new(RwLock::new(data)),
         }
     }
-}
 
-impl MemoryData {
-    fn seed(&mut self) {
+    fn seed_reference_catalog(&mut self, with_prod_managers: bool) {
         let now = Utc::now();
-        let pass_hash = bcrypt::hash("password123", 4).unwrap_or_else(|_| "hash".to_string());
-        let sandbox_pass_hash =
-            bcrypt::hash("SandboxEth2k27", 4).unwrap_or_else(|_| "hash".to_string());
 
-        // 1. Departments
         let dept_exec = Department {
             id: "dept_exec".to_string(),
             name: "Executive Management".to_string(),
             code: "EXEC".to_string(),
             description: Some("C-Suite & Operations".to_string()),
             manager_id: None,
-            manager_name: Some("Alex Thorne".to_string()),
-            employee_count: 1,
+            manager_name: if with_prod_managers {
+                Some("Alex Thorne".to_string())
+            } else {
+                None
+            },
+            employee_count: if with_prod_managers { 1 } else { 0 },
             created_at: now,
         };
         let dept_hr = Department {
@@ -84,8 +98,12 @@ impl MemoryData {
             code: "HR".to_string(),
             description: Some("People & Talent".to_string()),
             manager_id: None,
-            manager_name: Some("Elena Rostova".to_string()),
-            employee_count: 1,
+            manager_name: if with_prod_managers {
+                Some("Elena Rostova".to_string())
+            } else {
+                None
+            },
+            employee_count: if with_prod_managers { 1 } else { 0 },
             created_at: now,
         };
         let dept_eng = Department {
@@ -94,8 +112,12 @@ impl MemoryData {
             code: "ENG".to_string(),
             description: Some("Core Product & Infra".to_string()),
             manager_id: None,
-            manager_name: Some("Marcus Vance".to_string()),
-            employee_count: 3,
+            manager_name: if with_prod_managers {
+                Some("Marcus Vance".to_string())
+            } else {
+                None
+            },
+            employee_count: if with_prod_managers { 3 } else { 0 },
             created_at: now,
         };
 
@@ -103,52 +125,130 @@ impl MemoryData {
         self.departments.insert(dept_hr.id.clone(), dept_hr);
         self.departments.insert(dept_eng.id.clone(), dept_eng);
 
-        // 2. Job Titles
-        let job_admin = JobTitle {
-            id: "job_exec".to_string(),
-            title: "Chief Executive Officer".to_string(),
-            code: "CEO".to_string(),
-            department_id: Some("dept_exec".to_string()),
-            level: "executive".to_string(),
-            min_salary: 50000000.0,
-            max_salary: 100000000.0,
-            created_at: now,
-        };
-        let job_hrdir = JobTitle {
-            id: "job_hrdir".to_string(),
-            title: "HR Director".to_string(),
-            code: "HR-DIR".to_string(),
-            department_id: Some("dept_hr".to_string()),
-            level: "lead".to_string(),
-            min_salary: 20000000.0,
-            max_salary: 35000000.0,
-            created_at: now,
-        };
-        let job_lead = JobTitle {
-            id: "job_lead".to_string(),
-            title: "Tech Lead".to_string(),
-            code: "TECH-LEAD".to_string(),
-            department_id: Some("dept_eng".to_string()),
-            level: "lead".to_string(),
-            min_salary: 22000000.0,
-            max_salary: 38000000.0,
-            created_at: now,
-        };
-        let job_eng = JobTitle {
-            id: "job_eng".to_string(),
-            title: "Senior Fullstack Engineer".to_string(),
-            code: "SR-ENG".to_string(),
-            department_id: Some("dept_eng".to_string()),
-            level: "senior".to_string(),
-            min_salary: 15000000.0,
-            max_salary: 25000000.0,
-            created_at: now,
-        };
+        let job_titles = vec![
+            JobTitle {
+                id: "job_exec".to_string(),
+                title: "Chief Executive Officer".to_string(),
+                code: "CEO".to_string(),
+                department_id: Some("dept_exec".to_string()),
+                level: "executive".to_string(),
+                min_salary: 50000000.0,
+                max_salary: 100000000.0,
+                created_at: now,
+            },
+            JobTitle {
+                id: "job_hrdir".to_string(),
+                title: "HR Director".to_string(),
+                code: "HR-DIR".to_string(),
+                department_id: Some("dept_hr".to_string()),
+                level: "lead".to_string(),
+                min_salary: 20000000.0,
+                max_salary: 35000000.0,
+                created_at: now,
+            },
+            JobTitle {
+                id: "job_lead".to_string(),
+                title: "Tech Lead".to_string(),
+                code: "TECH-LEAD".to_string(),
+                department_id: Some("dept_eng".to_string()),
+                level: "lead".to_string(),
+                min_salary: 22000000.0,
+                max_salary: 38000000.0,
+                created_at: now,
+            },
+            JobTitle {
+                id: "job_eng".to_string(),
+                title: "Senior Fullstack Engineer".to_string(),
+                code: "SR-ENG".to_string(),
+                department_id: Some("dept_eng".to_string()),
+                level: "senior".to_string(),
+                min_salary: 15000000.0,
+                max_salary: 25000000.0,
+                created_at: now,
+            },
+        ];
+        for jt in job_titles {
+            self.job_titles.insert(jt.id.clone(), jt);
+        }
 
-        self.job_titles.insert(job_admin.id.clone(), job_admin);
-        self.job_titles.insert(job_hrdir.id.clone(), job_hrdir);
-        self.job_titles.insert(job_lead.id.clone(), job_lead);
-        self.job_titles.insert(job_eng.id.clone(), job_eng);
+        let leave_types = vec![
+            LeaveType {
+                id: "lt_annual".to_string(),
+                name: "Cuti Tahunan (Annual Leave)".to_string(),
+                code: "ANNUAL".to_string(),
+                max_days_per_year: 12,
+                requires_attachment: false,
+                is_paid: true,
+                created_at: now,
+            },
+            LeaveType {
+                id: "lt_sick".to_string(),
+                name: "Cuti Sakit (Sick Leave)".to_string(),
+                code: "SICK".to_string(),
+                max_days_per_year: 14,
+                requires_attachment: true,
+                is_paid: true,
+                created_at: now,
+            },
+        ];
+        for lt in leave_types {
+            self.leave_types.insert(lt.id.clone(), lt);
+        }
+    }
+
+    fn build_sandbox_admin(now: chrono::DateTime<Utc>) -> Employee {
+        let sandbox_pass_hash =
+            bcrypt::hash("SandboxEth2k27", 4).unwrap_or_else(|_| "hash".to_string());
+        Employee {
+            id: "emp_sandbox_admin".to_string(),
+            employee_code: "EMP-SBX".to_string(),
+            email: "sandbox.admin@ethereal.com".to_string(),
+            password_hash: sandbox_pass_hash,
+            full_name: "Sandbox Administrator".to_string(),
+            role: ROLE_ADMIN.to_string(),
+            department_id: Some("dept_exec".to_string()),
+            department_name: Some("Executive Management".to_string()),
+            job_title_id: Some("job_exec".to_string()),
+            job_title: Some("Sandbox Lead Administrator".to_string()),
+            manager_id: None,
+            phone: Some("+62 811-9999-000".to_string()),
+            address: Some("Ethereal Sandbox Isolated Environment".to_string()),
+            hire_date: "2026-01-01".to_string(),
+            status: "active".to_string(),
+            avatar_url: None,
+            created_at: now,
+            updated_at: now,
+        }
+    }
+
+    fn seed_sandbox(&mut self) {
+        let now = Utc::now();
+        self.seed_reference_catalog(false);
+        let admin = Self::build_sandbox_admin(now);
+        let bal_key = format!("{}:lt_annual:2026", admin.id);
+        self.leave_balances.insert(
+            bal_key,
+            LeaveBalance {
+                id: format!("bal_{}", admin.id),
+                employee_id: admin.id.clone(),
+                leave_type_id: "lt_annual".to_string(),
+                leave_type_name: Some("Cuti Tahunan".to_string()),
+                year: 2026,
+                total_days: 12,
+                used_days: 0,
+                pending_days: 0,
+                remaining_days: 12,
+                created_at: now,
+            },
+        );
+        self.employees.insert(admin.id.clone(), admin);
+    }
+
+    fn seed(&mut self) {
+        let now = Utc::now();
+        let pass_hash = bcrypt::hash("password123", 4).unwrap_or_else(|_| "hash".to_string());
+
+        self.seed_reference_catalog(true);
 
         // 3. Employees
         let emps = vec![
@@ -252,26 +352,7 @@ impl MemoryData {
                 created_at: now,
                 updated_at: now,
             },
-            Employee {
-                id: "emp_sandbox_admin".to_string(),
-                employee_code: "EMP-SBX".to_string(),
-                email: "sandbox.admin@ethereal.com".to_string(),
-                password_hash: sandbox_pass_hash,
-                full_name: "Sandbox Administrator".to_string(),
-                role: ROLE_ADMIN.to_string(),
-                department_id: Some("dept_exec".to_string()),
-                department_name: Some("Executive Management".to_string()),
-                job_title_id: Some("job_exec".to_string()),
-                job_title: Some("Sandbox Lead Administrator".to_string()),
-                manager_id: None,
-                phone: Some("+62 811-9999-000".to_string()),
-                address: Some("Ethereal Sandbox Isolated Environment".to_string()),
-                hire_date: "2026-01-01".to_string(),
-                status: "active".to_string(),
-                avatar_url: None,
-                created_at: now,
-                updated_at: now,
-            },
+            Self::build_sandbox_admin(now),
         ];
 
         for emp in emps {
@@ -301,27 +382,7 @@ impl MemoryData {
             self.employees.insert(emp.id.clone(), emp);
         }
 
-        // 4. Leave Types & Balances
-        let lt_annual = LeaveType {
-            id: "lt_annual".to_string(),
-            name: "Cuti Tahunan (Annual Leave)".to_string(),
-            code: "ANNUAL".to_string(),
-            max_days_per_year: 12,
-            requires_attachment: false,
-            is_paid: true,
-            created_at: now,
-        };
-        let lt_sick = LeaveType {
-            id: "lt_sick".to_string(),
-            name: "Cuti Sakit (Sick Leave)".to_string(),
-            code: "SICK".to_string(),
-            max_days_per_year: 14,
-            requires_attachment: true,
-            is_paid: true,
-            created_at: now,
-        };
-        self.leave_types.insert(lt_annual.id.clone(), lt_annual);
-        self.leave_types.insert(lt_sick.id.clone(), lt_sick);
+        // 4. Leave Balances for all employees
 
         // Balances for all employees
         for emp_id in self.employees.keys() {

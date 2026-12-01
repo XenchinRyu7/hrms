@@ -37,7 +37,7 @@ impl SandboxManager {
 
         // Needs creation or renewal because expired/missing
         let mut write_guard = self.sessions.write().await;
-        let fresh_store = Arc::new(MemoryStore::new());
+        let fresh_store = Arc::new(MemoryStore::new_sandbox());
         let session = SandboxSession {
             store: fresh_store.clone(),
             created_at: now,
@@ -47,11 +47,11 @@ impl SandboxManager {
         fresh_store
     }
 
-    /// Reset an isolated sandbox session back to initial baseline data
+    /// Reset an isolated sandbox session back to initial empty sandbox state
     pub async fn reset(&self, sandbox_id: &str) -> Arc<MemoryStore> {
         let now = Utc::now();
         let mut write_guard = self.sessions.write().await;
-        let fresh_store = Arc::new(MemoryStore::new());
+        let fresh_store = Arc::new(MemoryStore::new_sandbox());
         let session = SandboxSession {
             store: fresh_store.clone(),
             created_at: now,
