@@ -59,19 +59,13 @@ spec:
             - name: postgres-storage
               mountPath: /var/lib/postgresql/data
           readinessProbe:
-            exec:
-              command:
-                - pg_isready
-                - -U
-                - postgres
-            initialDelaySeconds: 15
+            tcpSocket:
+              port: 5432
+            initialDelaySeconds: 10
             periodSeconds: 5
           livenessProbe:
-            exec:
-              command:
-                - pg_isready
-                - -U
-                - postgres
+            tcpSocket:
+              port: 5432
             initialDelaySeconds: 30
             periodSeconds: 10
       volumes:
