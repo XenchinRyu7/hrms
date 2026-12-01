@@ -38,8 +38,9 @@ function getRequestUrl(endpoint: string): string {
     return `${publicBase}${cleanEndpoint}`;
   }
 
-  // 3. Client-side browser runtime on localhost (port 4321, 4322, etc.)
+  // 3. Client-side browser runtime ONLY in Astro/Vite dev mode (port 4321, 4322, etc.)
   if (
+    (import.meta as any).env?.DEV &&
     typeof window !== "undefined" &&
     (window.location.hostname === "localhost" ||
       window.location.hostname === "127.0.0.1")
