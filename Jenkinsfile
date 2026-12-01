@@ -58,19 +58,19 @@ spec:
                     steps {
                         container('kaniko-backend') {
                             withCredentials([usernamePassword(credentialsId: 'ghcr-credentials', usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
-                                sh '''
-                                    mkdir -p /kaniko/.docker
-                                    AUTH_B64=$(printf "%s:%s" "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
-                                    printf '{"auths":{"%s":{"auth":"%s"}}}' "$REGISTRY" "$AUTH_B64" > /kaniko/.docker/config.json
+                                sh """
+                                    git config user.name "Jenkins CI"
+                                    git config user.email "jenkins@ethereal.local"
 
-                                    /kaniko/executor \
-                                        --context "${WORKSPACE}/backend" \
-                                        --dockerfile "${WORKSPACE}/backend/Dockerfile" \
-                                        --destination "${BACKEND_IMAGE}:${IMAGE_TAG}" \
-                                        --destination "${BACKEND_IMAGE}:latest" \
-                                        --cache=true \
-                                        --cache-dir=/cache
-                                '''
+                                    sed -i "s|image: ${BACKEND_IMAGE}:.*|image: ${BACKEND_IMAGE}:${IMAGE_TAG}|g" k8s/backend.yaml
+                                    sed -i "s|image: ${FRONTEND_IMAGE}:.*|image: ${FRONTEND_IMAGE}:${IMAGE_TAG}|g" k8s/frontend.yaml
+
+                                    git add k8s/backend.yaml k8s/frontend.yaml
+                                    git diff --staged --quiet || (
+                                        git commit -m "ci(gitops): bump monolith image tags to ${IMAGE_TAG} [skip ci]"
+                                        git push https://${GIT_USER}:${GIT_PASS}@github.com/XenchinRyu7/hrms.git HEAD:${TARGET_BRANCH}
+                                    )
+                                """
                             }
                         }
                     }
