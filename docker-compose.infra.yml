@@ -1,0 +1,98 @@
+services:
+  postgres-auth:
+    image: postgres:16-alpine
+    container_name: ethereal_ms_db_auth
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ethereal-lab-password
+      POSTGRES_DB: ethereal_auth
+    ports:
+      - "5433:5432"
+    volumes:
+      - ms_auth_data:/var/lib/postgresql/data
+
+  postgres-core-hr:
+    image: postgres:16-alpine
+    container_name: ethereal_ms_db_core_hr
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ethereal-lab-password
+      POSTGRES_DB: ethereal_core_hr
+    ports:
+      - "5434:5432"
+    volumes:
+      - ms_core_hr_data:/var/lib/postgresql/data
+
+  postgres-workforce:
+    image: postgres:16-alpine
+    container_name: ethereal_ms_db_workforce
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ethereal-lab-password
+      POSTGRES_DB: ethereal_workforce
+    ports:
+      - "5435:5432"
+    volumes:
+      - ms_workforce_data:/var/lib/postgresql/data
+
+  postgres-payroll:
+    image: postgres:16-alpine
+    container_name: ethereal_ms_db_payroll
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ethereal-lab-password
+      POSTGRES_DB: ethereal_payroll
+    ports:
+      - "5436:5432"
+    volumes:
+      - ms_payroll_data:/var/lib/postgresql/data
+
+  postgres-audit:
+    image: postgres:16-alpine
+    container_name: ethereal_ms_db_audit
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ethereal-lab-password
+      POSTGRES_DB: ethereal_audit
+    ports:
+      - "5437:5432"
+    volumes:
+      - ms_audit_data:/var/lib/postgresql/data
+
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.11
+    container_name: ethereal_ms_redpanda
+    restart: unless-stopped
+    command:
+      - redpanda
+      - start
+      - --smp
+      - "1"
+      - --memory
+      - 512M
+      - --reserve-memory
+      - 0M
+      - --overprovisioned
+      - --node-id
+      - "0"
+      - --kafka-addr
+      - PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr
+      - PLAINTEXT://10.97.0.1:9092
+    ports:
+      - "9092:9092"
+    volumes:
+      - ms_redpanda_data:/var/lib/redpanda/data
+
+volumes:
+  ms_auth_data:
+  ms_core_hr_data:
+  ms_workforce_data:
+  ms_payroll_data:
+  ms_audit_data:
+  ms_redpanda_data:
