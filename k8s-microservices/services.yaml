@@ -21,7 +21,7 @@ spec:
         - name: ghcr-secret
       containers:
         - name: auth-svc
-          image: ghcr.io/xenchinryu7/hrms-auth-svc:1-8703f3f
+          image: ghcr.io/xenchinryu7/hrms-auth-svc:2-d55fb12
           imagePullPolicy: Always
           ports:
             - containerPort: 8081
@@ -86,7 +86,7 @@ spec:
         - name: ghcr-secret
       containers:
         - name: core-hr-svc
-          image: ghcr.io/xenchinryu7/hrms-core-hr-svc:1-8703f3f
+          image: ghcr.io/xenchinryu7/hrms-core-hr-svc:2-d55fb12
           imagePullPolicy: Always
           ports:
             - containerPort: 8082
@@ -151,7 +151,7 @@ spec:
         - name: ghcr-secret
       containers:
         - name: workforce-svc
-          image: ghcr.io/xenchinryu7/hrms-workforce-svc:1-8703f3f
+          image: ghcr.io/xenchinryu7/hrms-workforce-svc:2-d55fb12
           imagePullPolicy: Always
           ports:
             - containerPort: 8083
@@ -216,7 +216,7 @@ spec:
         - name: ghcr-secret
       containers:
         - name: payroll-svc
-          image: ghcr.io/xenchinryu7/hrms-payroll-svc:1-8703f3f
+          image: ghcr.io/xenchinryu7/hrms-payroll-svc:2-d55fb12
           imagePullPolicy: Always
           ports:
             - containerPort: 8084
@@ -281,7 +281,7 @@ spec:
         - name: ghcr-secret
       containers:
         - name: audit-svc
-          image: ghcr.io/xenchinryu7/hrms-audit-svc:1-8703f3f
+          image: ghcr.io/xenchinryu7/hrms-audit-svc:2-d55fb12
           imagePullPolicy: Always
           ports:
             - containerPort: 8085
@@ -369,7 +369,7 @@ spec:
         - name: ghcr-secret
       containers:
         - name: frontend
-          image: ghcr.io/xenchinryu7/hrms-frontend:1-8703f3f
+          image: ghcr.io/xenchinryu7/hrms-frontend:2-d55fb12
           imagePullPolicy: Always
           ports:
             - containerPort: 80
