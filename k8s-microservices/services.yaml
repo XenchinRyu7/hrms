@@ -17,6 +17,8 @@ spec:
         app: auth-svc
         tier: microservice
     spec:
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: auth-svc
           image: ghcr.io/xenchinryu7/hrms-auth-svc:1-8703f3f
@@ -80,6 +82,8 @@ spec:
         app: core-hr-svc
         tier: microservice
     spec:
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: core-hr-svc
           image: ghcr.io/xenchinryu7/hrms-core-hr-svc:1-8703f3f
@@ -143,6 +147,8 @@ spec:
         app: workforce-svc
         tier: microservice
     spec:
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: workforce-svc
           image: ghcr.io/xenchinryu7/hrms-workforce-svc:1-8703f3f
@@ -206,6 +212,8 @@ spec:
         app: payroll-svc
         tier: microservice
     spec:
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: payroll-svc
           image: ghcr.io/xenchinryu7/hrms-payroll-svc:1-8703f3f
@@ -269,6 +277,8 @@ spec:
         app: audit-svc
         tier: microservice
     spec:
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: audit-svc
           image: ghcr.io/xenchinryu7/hrms-audit-svc:1-8703f3f
@@ -332,6 +342,8 @@ spec:
         app: hrms-frontend
         tier: frontend
     spec:
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
         - name: frontend
           image: ghcr.io/xenchinryu7/hrms-frontend:1-8703f3f
