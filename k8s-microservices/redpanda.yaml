@@ -48,10 +48,21 @@ spec:
         app: redpanda
         tier: streaming
     spec:
+      nodeSelector:
+        kubernetes.io/hostname: saefulrdevs
       securityContext:
         runAsUser: 101
         runAsGroup: 101
         fsGroup: 101
+      initContainers:
+        - name: fix-permissions
+          image: busybox:1.36
+          command: ["sh", "-c", "chown -R 101:101 /var/lib/redpanda/data"]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: redpanda-data
+              mountPath: /var/lib/redpanda/data
       containers:
         - name: redpanda
           image: docker.redpanda.com/redpandadata/redpanda:v24.2.11

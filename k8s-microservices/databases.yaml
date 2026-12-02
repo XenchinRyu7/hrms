@@ -48,12 +48,23 @@ spec:
         app: postgres-auth
         tier: database
     spec:
+      nodeSelector:
+        kubernetes.io/hostname: saefulrdevs
       securityContext:
         runAsUser: 70
         runAsGroup: 70
         fsGroup: 70
         appArmorProfile:
           type: Unconfined
+      initContainers:
+        - name: fix-permissions
+          image: busybox:1.36
+          command: ["sh", "-c", "mkdir -p /var/lib/postgresql/data/pgdata && chown -R 70:70 /var/lib/postgresql/data"]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/postgresql/data
       containers:
         - name: postgres
           image: postgres:16-alpine
@@ -159,12 +170,23 @@ spec:
         app: postgres-core-hr
         tier: database
     spec:
+      nodeSelector:
+        kubernetes.io/hostname: saefulrdevs
       securityContext:
         runAsUser: 70
         runAsGroup: 70
         fsGroup: 70
         appArmorProfile:
           type: Unconfined
+      initContainers:
+        - name: fix-permissions
+          image: busybox:1.36
+          command: ["sh", "-c", "mkdir -p /var/lib/postgresql/data/pgdata && chown -R 70:70 /var/lib/postgresql/data"]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/postgresql/data
       containers:
         - name: postgres
           image: postgres:16-alpine
@@ -270,12 +292,23 @@ spec:
         app: postgres-workforce
         tier: database
     spec:
+      nodeSelector:
+        kubernetes.io/hostname: saefulrdevs
       securityContext:
         runAsUser: 70
         runAsGroup: 70
         fsGroup: 70
         appArmorProfile:
           type: Unconfined
+      initContainers:
+        - name: fix-permissions
+          image: busybox:1.36
+          command: ["sh", "-c", "mkdir -p /var/lib/postgresql/data/pgdata && chown -R 70:70 /var/lib/postgresql/data"]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/postgresql/data
       containers:
         - name: postgres
           image: postgres:16-alpine
@@ -381,12 +414,23 @@ spec:
         app: postgres-payroll
         tier: database
     spec:
+      nodeSelector:
+        kubernetes.io/hostname: saefulrdevs
       securityContext:
         runAsUser: 70
         runAsGroup: 70
         fsGroup: 70
         appArmorProfile:
           type: Unconfined
+      initContainers:
+        - name: fix-permissions
+          image: busybox:1.36
+          command: ["sh", "-c", "mkdir -p /var/lib/postgresql/data/pgdata && chown -R 70:70 /var/lib/postgresql/data"]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/postgresql/data
       containers:
         - name: postgres
           image: postgres:16-alpine
@@ -492,12 +536,23 @@ spec:
         app: postgres-audit
         tier: database
     spec:
+      nodeSelector:
+        kubernetes.io/hostname: saefulrdevs
       securityContext:
         runAsUser: 70
         runAsGroup: 70
         fsGroup: 70
         appArmorProfile:
           type: Unconfined
+      initContainers:
+        - name: fix-permissions
+          image: busybox:1.36
+          command: ["sh", "-c", "mkdir -p /var/lib/postgresql/data/pgdata && chown -R 70:70 /var/lib/postgresql/data"]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/postgresql/data
       containers:
         - name: postgres
           image: postgres:16-alpine
