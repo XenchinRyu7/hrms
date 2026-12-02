@@ -154,7 +154,7 @@ struct ExpenseQuery {
 }
 
 async fn init_db(db: &PgPool) -> Result<(), sqlx::Error> {
-    sqlx::query(
+    sqlx::raw_sql(
         r#"
         CREATE TABLE IF NOT EXISTS employee_refs (
             id TEXT PRIMARY KEY,
@@ -234,7 +234,7 @@ async fn init_db(db: &PgPool) -> Result<(), sqlx::Error> {
         .fetch_one(db)
         .await?;
     if count.0 == 0 {
-        sqlx::query(
+        sqlx::raw_sql(
             r#"
             INSERT INTO employee_refs (id, full_name, email, role) VALUES
             ('emp_admin', 'Alex Thorne', 'admin@ethereal.hr', 'admin'),

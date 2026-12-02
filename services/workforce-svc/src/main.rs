@@ -111,7 +111,7 @@ struct UpdateLeaveStatusInput {
 }
 
 async fn init_db(db: &PgPool) -> Result<(), sqlx::Error> {
-    sqlx::query(
+    sqlx::raw_sql(
         r#"
         CREATE TABLE IF NOT EXISTS employee_refs (
             id TEXT PRIMARY KEY,
@@ -181,7 +181,7 @@ async fn init_db(db: &PgPool) -> Result<(), sqlx::Error> {
         .fetch_one(db)
         .await?;
     if count.0 == 0 {
-        sqlx::query(
+        sqlx::raw_sql(
             r#"
             INSERT INTO leave_types (id, name, code, max_days_per_year, requires_attachment, is_paid) VALUES
             ('lt_annual', 'Cuti Tahunan (Annual Leave)', 'ANNUAL', 12, FALSE, TRUE),
