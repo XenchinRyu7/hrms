@@ -1,4 +1,5 @@
 pub mod memory;
+pub mod postgres;
 pub mod sandbox;
 
 use crate::models::*;

@@ -20,9 +20,26 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .init();
 
     let cfg = config::Config::from_env();
-    let memory_store = store::memory::MemoryStore::new();
+    let main_store: Arc<dyn store::Store> = if let Some(ref db_url) = cfg.database_url {
+        match store::postgres::PostgresStore::connect(db_url).await {
+            Ok(pg_store) => {
+                tracing::info!("Connected to PostgreSQL (Supabase Pooler) as primary store");
+                Arc::new(pg_store)
+            }
+            Err(e) => {
+                tracing::error!(
+                    "Failed to connect to PostgreSQL ({}); falling back to in-memory store",
+                    e
+                );
+                Arc::new(store::memory::MemoryStore::new())
+            }
+        }
+    } else {
+        tracing::info!("DATABASE_URL not set; using in-memory store");
+        Arc::new(store::memory::MemoryStore::new())
+    };
     let sandbox_manager = Arc::new(store::sandbox::SandboxManager::new());
-    let routed_store = store::RoutedStore::new(Arc::new(memory_store), sandbox_manager.clone());
+    let routed_store = store::RoutedStore::new(main_store, sandbox_manager.clone());
     let store_arc: Arc<dyn store::Store> = Arc::new(routed_store);
 
     // Periodic cleanup of expired 7-day sandbox sessions
