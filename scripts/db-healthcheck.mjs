@@ -7,11 +7,28 @@
  */
 
 import { execSync } from 'child_process';
+import { existsSync, readFileSync } from 'fs';
+import { resolve } from 'path';
+
+function loadLocalEnvValue(key) {
+  const envPath = resolve(process.cwd(), 'backend/.env');
+  if (!existsSync(envPath)) return undefined;
+  const content = readFileSync(envPath, 'utf-8');
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eqIdx = line.indexOf('=');
+    if (eqIdx === -1) continue;
+    if (line.slice(0, eqIdx).trim() === key) {
+      return line.slice(eqIdx + 1).trim();
+    }
+  }
+  return undefined;
+}
 
 const DB_CLUSTER_REF = 'huffnbkbuxugexhbptcm';
 const API_ENDPOINT = process.env.SUPABASE_URL || `https://${DB_CLUSTER_REF}.supabase.co`;
-const DATABASE_URL = process.env.DATABASE_URL ||
-  'postgres://postgres.huffnbkbuxugexhbptcm:%40EtherealHRMS@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres';
+const DATABASE_URL = process.env.DATABASE_URL || loadLocalEnvValue('DATABASE_URL');
 
 console.log('====================================================');
 console.log('  Ethereal HRMS - Infrastructure Health Monitor');
@@ -40,6 +57,11 @@ async function checkGateway(url, serviceName) {
 
 async function verifyDatabasePooler() {
   console.log('\n[Database Pooler] Verifying PostgreSQL replication and connection pool...');
+
+  if (!DATABASE_URL) {
+    console.warn('[Database Pooler] DATABASE_URL is not set; skipping pooler query.');
+    return false;
+  }
   
   // 1. Try psql CLI if available
   try {

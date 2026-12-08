@@ -50,8 +50,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let mut interval = tokio::time::interval(std::time::Duration::from_secs(24 * 3600));
             loop {
                 interval.tick().await;
-                if let Some(host_part) = db_url.split('@').nth(1) {
-                    if let Some(host_port) = host_part.split('/').next() {
+                if let Some(host_part) = db_url.rsplit('@').next() {
+                    if let Some(host_port) = host_part.split(['/', '?']).next() {
                         let target = if host_port.contains(':') {
                             host_port.to_string()
                         } else {
