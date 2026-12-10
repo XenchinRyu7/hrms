@@ -11,14 +11,19 @@ use std::sync::Arc;
 use crate::{
     id,
     middleware::AuthUser,
-    models::{ApiResponse, AuditLog},
+    models::{ApiResponse, AuditLog, ClockInRequest},
     store::Store,
 };
 
 #[derive(Debug, Deserialize)]
 pub struct ClockInPayload {
     pub location: Option<String>,
+    pub work_location: Option<String>,
     pub notes: Option<String>,
+    pub photo_url: Option<String>,
+    pub wifi_ssid: Option<String>,
+    pub latitude: Option<f64>,
+    pub longitude: Option<f64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -42,18 +47,52 @@ pub async fn get_today(auth: AuthUser, State(store): State<Arc<dyn Store>>) -> i
 
 pub async fn clock_in(
     auth: AuthUser,
+    headers: axum::http::HeaderMap,
     State(store): State<Arc<dyn Store>>,
     Json(payload): Json<ClockInPayload>,
 ) -> Response {
-    match store
-        .clock_in(
-            &auth.id,
-            payload.location.as_deref(),
-            payload.notes.as_deref(),
-            Some("127.0.0.1"),
-        )
-        .await
-    {
+    let client_ip = headers
+        .get("x-forwarded-for")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.split(',').next())
+        .map(|s| s.trim().to_string())
+        .unwrap_or_else(|| "127.0.0.1".to_string());
+
+    let work_location = payload
+        .work_location
+        .clone()
+        .or_else(|| payload.location.clone());
+
+    if work_location.as_deref().unwrap_or("office") == "office" {
+        if let Ok(allowed) = std::env::var("OFFICE_ALLOWED_IPS") {
+            let list: Vec<&str> = allowed
+                .split(',')
+                .map(|s| s.trim())
+                .filter(|s| !s.is_empty())
+                .collect();
+            if !list.is_empty() && !list.contains(&client_ip.as_str()) {
+                return (
+                    StatusCode::FORBIDDEN,
+                    Json(ApiResponse::err(format!(
+                        "IP Anda ({}) tidak terdaftar di jaringan WiFi/IP kantor.",
+                        client_ip
+                    ))),
+                )
+                    .into_response();
+            }
+        }
+    }
+
+    let req = ClockInRequest {
+        work_location: work_location.clone(),
+        notes: payload.notes.clone(),
+        photo_url: payload.photo_url.clone(),
+        wifi_ssid: payload.wifi_ssid.clone(),
+        latitude: payload.latitude,
+        longitude: payload.longitude,
+    };
+
+    match store.clock_in(&auth.id, req, Some(&client_ip)).await {
         Ok(att) => {
             store
                 .log_action(AuditLog {
@@ -63,8 +102,15 @@ pub async fn clock_in(
                     action: "ATTENDANCE_CLOCK_IN".into(),
                     entity: "attendance".into(),
                     entity_id: att.id.clone(),
-                    details: serde_json::json!({ "location": payload.location, "notes": payload.notes }),
-                    ip_address: Some("127.0.0.1".into()),
+                    details: serde_json::json!({
+                        "location": work_location,
+                        "notes": payload.notes,
+                        "wifi_ssid": payload.wifi_ssid,
+                        "has_photo": payload.photo_url.is_some(),
+                        "latitude": payload.latitude,
+                        "longitude": payload.longitude,
+                    }),
+                    ip_address: Some(client_ip),
                     created_at: Utc::now(),
                 })
                 .await;

@@ -175,15 +175,27 @@ pub struct Attendance {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ip_address: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub photo_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wifi_ssid: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub latitude: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub longitude: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone, Default)]
 pub struct ClockInRequest {
     pub work_location: Option<String>,
     pub notes: Option<String>,
+    pub photo_url: Option<String>,
+    pub wifi_ssid: Option<String>,
+    pub latitude: Option<f64>,
+    pub longitude: Option<f64>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -209,6 +221,10 @@ pub struct LeaveBalance {
     pub used_days: i32,
     pub pending_days: i32,
     pub remaining_days: i32,
+    #[serde(default)]
+    pub carried_over_days: i32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<String>,
     pub created_at: DateTime<Utc>,
 }
 
@@ -429,4 +445,84 @@ pub struct DashboardTelemetry {
     pub attendance_rate: f64,
     pub open_jobs: i32,
     pub active_applicants: i32,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct WfhRequest {
+    pub id: String,
+    pub employee_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub employee_name: Option<String>,
+    pub date: String,
+    pub reason: String,
+    pub status: String,
+    pub approver_id: Option<String>,
+    pub approver_name: Option<String>,
+    pub approved_at: Option<DateTime<Utc>>,
+    pub rejection_reason: Option<String>,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateWfhRequestInput {
+    pub date: String,
+    pub reason: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct OvertimeRequest {
+    pub id: String,
+    pub employee_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub employee_name: Option<String>,
+    pub date: String,
+    pub start_time: String,
+    pub end_time: String,
+    pub hours: f64,
+    pub reason: String,
+    pub status: String,
+    pub approver_id: Option<String>,
+    pub approver_name: Option<String>,
+    pub approved_at: Option<DateTime<Utc>>,
+    pub rejection_reason: Option<String>,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateOvertimeRequestInput {
+    pub date: String,
+    pub start_time: String,
+    pub end_time: String,
+    pub hours: f64,
+    pub reason: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct SalaryAdvance {
+    pub id: String,
+    pub employee_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub employee_name: Option<String>,
+    pub amount: f64,
+    pub reason: String,
+    pub repayment_months: i32,
+    pub status: String,
+    pub approver_id: Option<String>,
+    pub approver_name: Option<String>,
+    pub approved_at: Option<DateTime<Utc>>,
+    pub rejection_reason: Option<String>,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateSalaryAdvanceInput {
+    pub amount: f64,
+    pub reason: String,
+    pub repayment_months: Option<i32>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateApprovalStatusInput {
+    pub status: String,
+    pub reason: Option<String>,
 }

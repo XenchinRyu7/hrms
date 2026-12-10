@@ -350,6 +350,26 @@ export function AttendanceView() {
 
   useEffect(() => {
     loadAttendance();
+    api
+      .getOvertimeRequests()
+      .then((items) => {
+        setOvertimeList(
+          items.map((o) => ({
+            id: o.id,
+            employee_id: o.employee_id,
+            employee_name: o.employee_name || "Karyawan",
+            date: o.date,
+            start_time: o.start_time,
+            end_time: o.end_time,
+            duration_hours: o.hours,
+            task_reason: o.reason,
+            status: o.status,
+            estimated_pay: o.hours * 50000,
+            created_at: new Date(o.created_at).toLocaleDateString("id-ID"),
+          })),
+        );
+      })
+      .catch(() => {});
   }, []);
 
   const handleClockIn = async () => {
@@ -364,7 +384,10 @@ export function AttendanceView() {
     setClockActionLoading(true);
     setFeedback(null);
     try {
-      const updated = await api.clockIn(location, notes);
+      const updated = await api.clockIn(location, notes, {
+        latitude: (gpsState as any).lat,
+        longitude: (gpsState as any).lng,
+      });
       setTodayAttendance(updated);
       setFeedback("Clock-in berhasil! Jam kerja fleksibel dimulai.");
       toast.success(
@@ -520,61 +543,83 @@ export function AttendanceView() {
     );
   };
 
-  const handleCreateOvertime = (e: React.FormEvent) => {
+  const handleCreateOvertime = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!overtimeForm.task_reason.trim()) {
       toast.warning("Alasan Wajib Diisi", "Mohon isi deskripsi tugas lembur.");
       return;
     }
 
-    const newOt: OvertimeRequestItem = {
-      id: `ot-${Date.now()}`,
-      employee_id: user?.id || "emp-me",
-      employee_name: user?.full_name || "Karyawan",
-      date: overtimeForm.date,
-      start_time: overtimeForm.start_time,
-      end_time: overtimeForm.end_time,
-      duration_hours: Number(overtimeForm.duration_hours),
-      task_reason: overtimeForm.task_reason,
-      status: "pending",
-      estimated_pay: Number(overtimeForm.duration_hours) * 50000,
-      created_at: "Hari ini",
-    };
+    try {
+      const created = await api.createOvertimeRequest({
+        date: overtimeForm.date,
+        start_time: overtimeForm.start_time,
+        end_time: overtimeForm.end_time,
+        hours: Number(overtimeForm.duration_hours),
+        reason: overtimeForm.task_reason,
+      });
 
-    setOvertimeList((prev) => [newOt, ...prev]);
-    setIsOvertimeModalOpen(false);
-    toast.success(
-      "Pengajuan Lembur Terkirim",
-      `Permohonan lembur ${newOt.duration_hours} jam diajukan untuk persetujuan atasan.`,
-    );
-    setOvertimeForm({
-      date: new Date().toISOString().split("T")[0],
-      start_time: "18:00",
-      end_time: "21:00",
-      duration_hours: 3,
-      task_reason: "",
-    });
+      const newOt: OvertimeRequestItem = {
+        id: created.id,
+        employee_id: created.employee_id,
+        employee_name: created.employee_name || user?.full_name || "Karyawan",
+        date: created.date,
+        start_time: created.start_time,
+        end_time: created.end_time,
+        duration_hours: created.hours,
+        task_reason: created.reason,
+        status: created.status,
+        estimated_pay: created.hours * 50000,
+        created_at: "Hari ini",
+      };
+
+      setOvertimeList((prev) => [newOt, ...prev]);
+      setIsOvertimeModalOpen(false);
+      toast.success(
+        "Pengajuan Lembur Terkirim",
+        `Permohonan lembur ${newOt.duration_hours} jam diajukan untuk persetujuan atasan.`,
+      );
+      setOvertimeForm({
+        date: new Date().toISOString().split("T")[0],
+        start_time: "18:00",
+        end_time: "21:00",
+        duration_hours: 3,
+        task_reason: "",
+      });
+    } catch (err: any) {
+      toast.error("Gagal Mengajukan Lembur", err.message || "Terjadi kesalahan");
+    }
   };
 
-  const handleApproveOvertime = (id: string) => {
-    setOvertimeList((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: "approved" as const } : item,
-      ),
-    );
-    toast.success(
-      "Lembur Disetujui",
-      "Pengajuan lembur telah disetujui dan akan terakumulasi ke Payroll.",
-    );
+  const handleApproveOvertime = async (id: string) => {
+    try {
+      await api.updateOvertimeRequestStatus(id, "approved");
+      setOvertimeList((prev) =>
+        prev.map((item) =>
+          item.id === id ? { ...item, status: "approved" as const } : item,
+        ),
+      );
+      toast.success(
+        "Lembur Disetujui",
+        "Pengajuan lembur telah disetujui dan akan terakumulasi ke Payroll.",
+      );
+    } catch (err: any) {
+      toast.error("Gagal Menyetujui", err.message || "Terjadi kesalahan");
+    }
   };
 
-  const handleRejectOvertime = (id: string) => {
-    setOvertimeList((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: "rejected" as const } : item,
-      ),
-    );
-    toast.info("Lembur Ditolak", "Pengajuan lembur ditolak.");
+  const handleRejectOvertime = async (id: string) => {
+    try {
+      await api.updateOvertimeRequestStatus(id, "rejected");
+      setOvertimeList((prev) =>
+        prev.map((item) =>
+          item.id === id ? { ...item, status: "rejected" as const } : item,
+        ),
+      );
+      toast.info("Lembur Ditolak", "Pengajuan lembur ditolak.");
+    } catch (err: any) {
+      toast.error("Gagal Menolak", err.message || "Terjadi kesalahan");
+    }
   };
 
   return (

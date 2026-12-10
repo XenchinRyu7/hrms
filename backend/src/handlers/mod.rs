@@ -8,4 +8,5 @@ pub mod leave;
 pub mod payroll;
 pub mod performance;
 pub mod recruitment;
+pub mod requests;
 pub mod system;

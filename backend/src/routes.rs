@@ -125,6 +125,37 @@ pub fn create_router(store: Arc<dyn Store>) -> Router {
             "/performance/goals/{id}",
             put(handlers::performance::update_goal),
         )
+        // Phase 1: WFH, Overtime & Salary Advances
+        .route(
+            "/wfh/requests",
+            get(handlers::requests::list_wfh_requests)
+                .post(handlers::requests::create_wfh_request),
+        )
+        .route(
+            "/wfh/requests/{id}/status",
+            put(handlers::requests::update_wfh_status)
+                .patch(handlers::requests::update_wfh_status),
+        )
+        .route(
+            "/overtime/requests",
+            get(handlers::requests::list_overtime_requests)
+                .post(handlers::requests::create_overtime_request),
+        )
+        .route(
+            "/overtime/requests/{id}/status",
+            put(handlers::requests::update_overtime_status)
+                .patch(handlers::requests::update_overtime_status),
+        )
+        .route(
+            "/payroll/advances",
+            get(handlers::requests::list_salary_advances)
+                .post(handlers::requests::create_salary_advance),
+        )
+        .route(
+            "/payroll/advances/{id}/status",
+            put(handlers::requests::update_salary_advance_status)
+                .patch(handlers::requests::update_salary_advance_status),
+        )
         // Sandbox Management
         .route("/sandbox/reset", post(handlers::auth::reset_sandbox))
         // Audit

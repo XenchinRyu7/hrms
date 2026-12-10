@@ -29,8 +29,7 @@ pub trait Store: Send + Sync {
     async fn clock_in(
         &self,
         employee_id: &str,
-        location: Option<&str>,
-        notes: Option<&str>,
+        req: ClockInRequest,
         ip: Option<&str>,
     ) -> Result<Attendance, String>;
     async fn clock_out(&self, employee_id: &str) -> Result<Attendance, String>;
@@ -116,6 +115,54 @@ pub trait Store: Send + Sync {
 
     // Sandbox Session Management
     async fn reset_sandbox(&self, sandbox_id: &str) -> Result<(), String>;
+
+    // WFH Requests
+    async fn list_wfh_requests(
+        &self,
+        employee_id: Option<&str>,
+        status: Option<&str>,
+    ) -> Vec<WfhRequest>;
+    async fn create_wfh_request(&self, req: WfhRequest) -> Result<WfhRequest, String>;
+    async fn update_wfh_request_status(
+        &self,
+        id: &str,
+        status: &str,
+        approver_id: &str,
+        reason: Option<&str>,
+    ) -> Result<WfhRequest, String>;
+
+    // Overtime Requests
+    async fn list_overtime_requests(
+        &self,
+        employee_id: Option<&str>,
+        status: Option<&str>,
+    ) -> Vec<OvertimeRequest>;
+    async fn create_overtime_request(
+        &self,
+        req: OvertimeRequest,
+    ) -> Result<OvertimeRequest, String>;
+    async fn update_overtime_request_status(
+        &self,
+        id: &str,
+        status: &str,
+        approver_id: &str,
+        reason: Option<&str>,
+    ) -> Result<OvertimeRequest, String>;
+
+    // Salary Advances (Kasbon)
+    async fn list_salary_advances(
+        &self,
+        employee_id: Option<&str>,
+        status: Option<&str>,
+    ) -> Vec<SalaryAdvance>;
+    async fn create_salary_advance(&self, req: SalaryAdvance) -> Result<SalaryAdvance, String>;
+    async fn update_salary_advance_status(
+        &self,
+        id: &str,
+        status: &str,
+        approver_id: &str,
+        reason: Option<&str>,
+    ) -> Result<SalaryAdvance, String>;
 }
 
 use std::sync::Arc;
@@ -190,13 +237,12 @@ impl Store for RoutedStore {
     async fn clock_in(
         &self,
         employee_id: &str,
-        location: Option<&str>,
-        notes: Option<&str>,
+        req: ClockInRequest,
         ip: Option<&str>,
     ) -> Result<Attendance, String> {
         self.resolve_store()
             .await
-            .clock_in(employee_id, location, notes, ip)
+            .clock_in(employee_id, req, ip)
             .await
     }
     async fn clock_out(&self, employee_id: &str) -> Result<Attendance, String> {
@@ -376,5 +422,89 @@ impl Store for RoutedStore {
     async fn reset_sandbox(&self, sandbox_id: &str) -> Result<(), String> {
         self.sandbox_manager.reset(sandbox_id).await;
         Ok(())
+    }
+
+    async fn list_wfh_requests(
+        &self,
+        employee_id: Option<&str>,
+        status: Option<&str>,
+    ) -> Vec<WfhRequest> {
+        self.resolve_store()
+            .await
+            .list_wfh_requests(employee_id, status)
+            .await
+    }
+    async fn create_wfh_request(&self, req: WfhRequest) -> Result<WfhRequest, String> {
+        self.resolve_store().await.create_wfh_request(req).await
+    }
+    async fn update_wfh_request_status(
+        &self,
+        id: &str,
+        status: &str,
+        approver_id: &str,
+        reason: Option<&str>,
+    ) -> Result<WfhRequest, String> {
+        self.resolve_store()
+            .await
+            .update_wfh_request_status(id, status, approver_id, reason)
+            .await
+    }
+
+    async fn list_overtime_requests(
+        &self,
+        employee_id: Option<&str>,
+        status: Option<&str>,
+    ) -> Vec<OvertimeRequest> {
+        self.resolve_store()
+            .await
+            .list_overtime_requests(employee_id, status)
+            .await
+    }
+    async fn create_overtime_request(
+        &self,
+        req: OvertimeRequest,
+    ) -> Result<OvertimeRequest, String> {
+        self.resolve_store()
+            .await
+            .create_overtime_request(req)
+            .await
+    }
+    async fn update_overtime_request_status(
+        &self,
+        id: &str,
+        status: &str,
+        approver_id: &str,
+        reason: Option<&str>,
+    ) -> Result<OvertimeRequest, String> {
+        self.resolve_store()
+            .await
+            .update_overtime_request_status(id, status, approver_id, reason)
+            .await
+    }
+
+    async fn list_salary_advances(
+        &self,
+        employee_id: Option<&str>,
+        status: Option<&str>,
+    ) -> Vec<SalaryAdvance> {
+        self.resolve_store()
+            .await
+            .list_salary_advances(employee_id, status)
+            .await
+    }
+    async fn create_salary_advance(&self, req: SalaryAdvance) -> Result<SalaryAdvance, String> {
+        self.resolve_store().await.create_salary_advance(req).await
+    }
+    async fn update_salary_advance_status(
+        &self,
+        id: &str,
+        status: &str,
+        approver_id: &str,
+        reason: Option<&str>,
+    ) -> Result<SalaryAdvance, String> {
+        self.resolve_store()
+            .await
+            .update_salary_advance_status(id, status, approver_id, reason)
+            .await
     }
 }

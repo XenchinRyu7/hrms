@@ -15,6 +15,9 @@ import type {
   Expense,
   AuditLog,
   DashboardTelemetry,
+  WfhRequest,
+  OvertimeRequest,
+  SalaryAdvance,
 } from "./types";
 
 function getRequestUrl(endpoint: string): string {
@@ -179,10 +182,23 @@ export const api = {
 
   // Attendance
   getTodayAttendance: () => request<Attendance | null>("/attendance/today"),
-  clockIn: (work_location: string, notes?: string) =>
+  clockIn: (
+    work_location: string,
+    notes?: string,
+    extra?: {
+      photo_url?: string;
+      wifi_ssid?: string;
+      latitude?: number;
+      longitude?: number;
+    },
+  ) =>
     request<Attendance>("/attendance/clock-in", {
       method: "POST",
-      body: JSON.stringify({ work_location, notes: notes || "" }),
+      body: JSON.stringify({
+        work_location,
+        notes: notes || "",
+        ...extra,
+      }),
     }),
   clockOut: () =>
     request<Attendance>("/attendance/clock-out", {
@@ -328,6 +344,70 @@ export const api = {
   // Audit Logs
   getAuditLogs: (limit?: number) =>
     request<AuditLog[]>(`/audit/logs?limit=${limit || 50}`),
+
+  // Phase 1: WFH Requests
+  getWfhRequests: (params?: { employee_id?: string; status?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.employee_id) q.set("employee_id", params.employee_id);
+    if (params?.status) q.set("status", params.status);
+    return request<WfhRequest[]>(`/wfh/requests?${q.toString()}`);
+  },
+  createWfhRequest: (data: { date: string; reason: string }) =>
+    request<WfhRequest>("/wfh/requests", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateWfhRequestStatus: (id: string, status: string, reason?: string) =>
+    request<WfhRequest>(`/wfh/requests/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status, reason: reason || "" }),
+    }),
+
+  // Phase 1: Overtime Requests
+  getOvertimeRequests: (params?: { employee_id?: string; status?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.employee_id) q.set("employee_id", params.employee_id);
+    if (params?.status) q.set("status", params.status);
+    return request<OvertimeRequest[]>(`/overtime/requests?${q.toString()}`);
+  },
+  createOvertimeRequest: (data: {
+    date: string;
+    start_time: string;
+    end_time: string;
+    hours: number;
+    reason: string;
+  }) =>
+    request<OvertimeRequest>("/overtime/requests", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateOvertimeRequestStatus: (id: string, status: string, reason?: string) =>
+    request<OvertimeRequest>(`/overtime/requests/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status, reason: reason || "" }),
+    }),
+
+  // Phase 1: Salary Advances (Kasbon)
+  getSalaryAdvances: (params?: { employee_id?: string; status?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.employee_id) q.set("employee_id", params.employee_id);
+    if (params?.status) q.set("status", params.status);
+    return request<SalaryAdvance[]>(`/payroll/advances?${q.toString()}`);
+  },
+  createSalaryAdvance: (data: {
+    amount: number;
+    reason: string;
+    repayment_months?: number;
+  }) =>
+    request<SalaryAdvance>("/payroll/advances", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateSalaryAdvanceStatus: (id: string, status: string, reason?: string) =>
+    request<SalaryAdvance>(`/payroll/advances/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status, reason: reason || "" }),
+    }),
 
   // Sandbox
   resetSandbox: () =>

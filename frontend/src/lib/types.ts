@@ -61,6 +61,10 @@ export interface Attendance {
     | "under_hours";
   work_location: "office" | "remote" | "field" | "client_site";
   ip_address?: string;
+  photo_url?: string;
+  wifi_ssid?: string;
+  latitude?: number;
+  longitude?: number;
   notes?: string;
 }
 
@@ -83,6 +87,8 @@ export interface LeaveBalance {
   used_days: number;
   pending_days: number;
   remaining_days: number;
+  carried_over_days?: number;
+  expires_at?: string;
 }
 
 export interface LeaveRequest {
@@ -242,4 +248,50 @@ export interface DashboardTelemetry {
   }[];
   payroll_trend: { month: string; disbursement: number }[];
   recent_audit_logs: AuditLog[];
+}
+
+export interface WfhRequest {
+  id: string;
+  employee_id: string;
+  employee_name?: string;
+  date: string;
+  reason: string;
+  status: "pending" | "approved" | "rejected";
+  approver_id?: string;
+  approver_name?: string;
+  approved_at?: string;
+  rejection_reason?: string;
+  created_at: string;
+}
+
+export interface OvertimeRequest {
+  id: string;
+  employee_id: string;
+  employee_name?: string;
+  date: string;
+  start_time: string;
+  end_time: string;
+  hours: number;
+  reason: string;
+  status: "pending" | "approved" | "rejected";
+  approver_id?: string;
+  approver_name?: string;
+  approved_at?: string;
+  rejection_reason?: string;
+  created_at: string;
+}
+
+export interface SalaryAdvance {
+  id: string;
+  employee_id: string;
+  employee_name?: string;
+  amount: number;
+  reason: string;
+  repayment_months: number;
+  status: "pending" | "approved" | "rejected";
+  approver_id?: string;
+  approver_name?: string;
+  approved_at?: string;
+  rejection_reason?: string;
+  created_at: string;
 }

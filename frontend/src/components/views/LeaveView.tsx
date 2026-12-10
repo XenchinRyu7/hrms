@@ -274,6 +274,14 @@ export function LeaveView() {
               <span>Pending: {b.pending_days}d</span>
               <span>Total: {b.total_days}d</span>
             </div>
+            {(b.expires_at || (b.carried_over_days ?? 0) > 0) && (
+              <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                <span>
+                  {b.carried_over_days ? `Carry-over: +${b.carried_over_days}d` : ""}
+                </span>
+                {b.expires_at && <span>Exp: {b.expires_at}</span>}
+              </div>
+            )}
           </div>
         ))}
       </div>

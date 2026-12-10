@@ -102,60 +102,85 @@ export function PayrollView() {
     reason: "",
   });
 
-  const handleApproveAdvance = (id: string) => {
-    setAdvances((prev) =>
-      prev.map((a) =>
-        a.id === id ? { ...a, status: "approved" as const } : a,
-      ),
-    );
-    toast.success(
-      "Kasbon Disetujui",
-      "Pengajuan kasbon disetujui dan akan dipotong otomatis pada payroll berjalan.",
-    );
+  const loadAdvances = async () => {
+    try {
+      const items = await api.getSalaryAdvances();
+      setAdvances(
+        items.map((a) => ({
+          id: a.id,
+          employee_id: a.employee_id,
+          employee_name: a.employee_name || "Karyawan",
+          amount: a.amount,
+          request_date: new Date(a.created_at).toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          }),
+          reason: a.reason,
+          installments: a.repayment_months || 1,
+          status: a.status === "rejected" ? "repaid" : a.status,
+          monthly_deduction: Math.round(a.amount / (a.repayment_months || 1)),
+        })),
+      );
+    } catch {
+      // keep fallback state if endpoint unavailable
+    }
   };
 
-  const handleRejectAdvance = (id: string) => {
-    setAdvances((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, status: "repaid" as const } : a)),
-    );
-    toast.info(
-      "Kasbon Ditolak",
-      "Pengajuan pinjaman karyawan telah dibatalkan.",
-    );
+  useEffect(() => {
+    loadAdvances();
+  }, []);
+
+  const handleApproveAdvance = async (id: string) => {
+    try {
+      await api.updateSalaryAdvanceStatus(id, "approved");
+      await loadAdvances();
+      toast.success(
+        "Kasbon Disetujui",
+        "Pengajuan kasbon disetujui dan akan dipotong otomatis pada payroll berjalan.",
+      );
+    } catch (err: any) {
+      toast.error("Gagal Menyetujui", err.message || "Terjadi kesalahan");
+    }
   };
 
-  const handleCreateAdvance = (e: React.FormEvent) => {
+  const handleRejectAdvance = async (id: string) => {
+    try {
+      await api.updateSalaryAdvanceStatus(id, "rejected");
+      await loadAdvances();
+      toast.info(
+        "Kasbon Ditolak",
+        "Pengajuan pinjaman karyawan telah dibatalkan.",
+      );
+    } catch (err: any) {
+      toast.error("Gagal Menolak", err.message || "Terjadi kesalahan");
+    }
+  };
+
+  const handleCreateAdvance = async (e: React.FormEvent) => {
     e.preventDefault();
-    const emp = employees.find((x) => x.id === advanceForm.employee_id);
-    const added: SalaryAdvanceItem = {
-      id: `adv-${Date.now()}`,
-      employee_id: advanceForm.employee_id || user?.id || "emp-01",
-      employee_name: emp?.full_name || user?.full_name || "Karyawan",
-      amount: advanceForm.amount,
-      request_date: new Date().toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }),
-      reason: advanceForm.reason || "Kebutuhan pribadi darurat",
-      installments: advanceForm.installments,
-      status: "pending",
-      monthly_deduction: Math.round(
-        advanceForm.amount / (advanceForm.installments || 1),
-      ),
-    };
-    setAdvances((prev) => [added, ...prev]);
-    setIsAdvanceModalOpen(false);
-    setAdvanceForm({
-      employee_id: "",
-      amount: 2000000,
-      installments: 1,
-      reason: "",
-    });
-    toast.success(
-      "Kasbon Berhasil Diajukan",
-      `Pengajuan kasbon sebesar ${formatIDR(added.amount)} sedang menunggu approval finance.`,
-    );
+    try {
+      await api.createSalaryAdvance({
+        amount: Number(advanceForm.amount),
+        reason: advanceForm.reason || "Kebutuhan pribadi darurat",
+        repayment_months: Number(advanceForm.installments) || 1,
+      });
+      const submittedAmount = Number(advanceForm.amount);
+      await loadAdvances();
+      setIsAdvanceModalOpen(false);
+      setAdvanceForm({
+        employee_id: "",
+        amount: 2000000,
+        installments: 1,
+        reason: "",
+      });
+      toast.success(
+        "Kasbon Berhasil Diajukan",
+        `Pengajuan kasbon sebesar ${formatIDR(submittedAmount)} sedang menunggu approval finance.`,
+      );
+    } catch (err: any) {
+      toast.error("Gagal Mengajukan Kasbon", err.message || "Terjadi kesalahan");
+    }
   };
 
   // Manual Salary Setting Modal State

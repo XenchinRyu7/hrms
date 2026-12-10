@@ -132,6 +132,10 @@ fn row_to_attendance(r: &PgRow) -> Attendance {
             .flatten()
             .unwrap_or_else(|| "office".to_string()),
         ip_address: r.try_get("ip_address").ok().flatten(),
+        photo_url: r.try_get("photo_url").ok().flatten(),
+        wifi_ssid: r.try_get("wifi_ssid").ok().flatten(),
+        latitude: r.try_get("latitude").ok().flatten(),
+        longitude: r.try_get("longitude").ok().flatten(),
         notes: r.try_get("notes").ok().flatten(),
         created_at: r
             .try_get::<Option<DateTime<Utc>>, _>("created_at")
@@ -444,6 +448,10 @@ impl Store for PostgresStore {
                 a.status,
                 a.work_location,
                 a.ip_address,
+                a.photo_url,
+                a.wifi_ssid,
+                a.latitude,
+                a.longitude,
                 a.notes,
                 a.created_at,
                 a.updated_at
@@ -465,8 +473,7 @@ impl Store for PostgresStore {
     async fn clock_in(
         &self,
         employee_id: &str,
-        location: Option<&str>,
-        notes: Option<&str>,
+        req: ClockInRequest,
         ip: Option<&str>,
     ) -> Result<Attendance, String> {
         let emp_uid = parse_uuid(employee_id).ok_or_else(|| "Invalid employee ID".to_string())?;
@@ -477,15 +484,16 @@ impl Store for PostgresStore {
         }
 
         let uid = Uuid::new_v4();
-        let loc = location.unwrap_or("office");
+        let loc = req.work_location.as_deref().unwrap_or("office");
 
         sqlx::query(
             r#"
             INSERT INTO attendance (
                 id, employee_id, date, clock_in, total_hours, status,
-                work_location, ip_address, notes, created_at, updated_at
+                work_location, ip_address, photo_url, wifi_ssid, latitude, longitude,
+                notes, created_at, updated_at
             )
-            VALUES ($1, $2, $3::date, NOW(), 0, 'present', $4, $5, $6, NOW(), NOW())
+            VALUES ($1, $2, $3::date, NOW(), 0, 'present', $4, $5, $6, $7, $8, $9, $10, NOW(), NOW())
             "#,
         )
         .bind(uid)
@@ -493,7 +501,11 @@ impl Store for PostgresStore {
         .bind(&today)
         .bind(loc)
         .bind(ip)
-        .bind(notes)
+        .bind(&req.photo_url)
+        .bind(&req.wifi_ssid)
+        .bind(req.latitude)
+        .bind(req.longitude)
+        .bind(&req.notes)
         .execute(&self.pool)
         .await
         .map_err(|e| format!("Failed to clock in: {}", e))?;
@@ -562,6 +574,10 @@ impl Store for PostgresStore {
                 a.status,
                 a.work_location,
                 a.ip_address,
+                a.photo_url,
+                a.wifi_ssid,
+                a.latitude,
+                a.longitude,
                 a.notes,
                 a.created_at,
                 a.updated_at
@@ -635,6 +651,8 @@ impl Store for PostgresStore {
                 lb.total_days,
                 lb.used_days,
                 lb.pending_days,
+                COALESCE(lb.carried_over_days, 0) AS carried_over_days,
+                lb.expires_at::text AS expires_at,
                 lb.created_at
             FROM leave_balances lb
             LEFT JOIN leave_types lt ON lt.id = lb.leave_type_id
@@ -662,6 +680,8 @@ impl Store for PostgresStore {
                 used_days: used,
                 pending_days: pending,
                 remaining_days: (total - used - pending).max(0),
+                carried_over_days: r.try_get("carried_over_days").unwrap_or(0),
+                expires_at: r.try_get("expires_at").ok().flatten(),
                 created_at: r
                     .try_get::<Option<DateTime<Utc>>, _>("created_at")
                     .ok()
@@ -1064,11 +1084,29 @@ impl Store for PostgresStore {
             let tax_rate: f64 = r.try_get("tax_rate").unwrap_or(0.0);
             let ins_rate: f64 = r.try_get("insurance_rate").unwrap_or(0.0);
 
-            let allowances = housing + transport + meal;
+            let overtime_hours: f64 = sqlx::query_scalar(
+                "SELECT COALESCE(SUM(hours), 0)::float8 FROM overtime_requests WHERE employee_id = $1 AND status = 'approved'",
+            )
+            .bind(emp_uid)
+            .fetch_one(&self.pool)
+            .await
+            .unwrap_or(0.0);
+            let overtime_pay = (overtime_hours * 50_000.0).round();
+
+            let advance_deduction: f64 = sqlx::query_scalar::<_, f64>(
+                "SELECT COALESCE(SUM(amount / GREATEST(repayment_months, 1)), 0)::float8 FROM salary_advances WHERE employee_id = $1 AND status = 'approved'",
+            )
+            .bind(emp_uid)
+            .fetch_one(&self.pool)
+            .await
+            .unwrap_or(0.0)
+            .round();
+
+            let allowances = housing + transport + meal + overtime_pay;
             let gross = basic + allowances;
             let tax = (gross * tax_rate / 100.0).round();
             let insurance = (gross * ins_rate / 100.0).round();
-            let deductions = tax + insurance;
+            let deductions = tax + insurance + advance_deduction;
             let net = (gross - deductions).max(0.0);
             total_disbursement += net;
 
@@ -1077,10 +1115,12 @@ impl Store for PostgresStore {
                     "housing": housing,
                     "transport": transport,
                     "meal": meal,
+                    "overtime_pay": overtime_pay,
                 },
                 "deductions": {
                     "tax": tax,
                     "insurance": insurance,
+                    "salary_advance": advance_deduction,
                 }
             });
 
@@ -1963,5 +2003,369 @@ impl Store for PostgresStore {
 
     async fn reset_sandbox(&self, _sandbox_id: &str) -> Result<(), String> {
         Err("Cannot reset sandbox on primary PostgreSQL store".to_string())
+    }
+
+    async fn list_wfh_requests(
+        &self,
+        employee_id: Option<&str>,
+        status: Option<&str>,
+    ) -> Vec<WfhRequest> {
+        let emp_uid = employee_id.and_then(parse_uuid);
+        sqlx::query(
+            r#"
+            SELECT
+                w.id::text AS id,
+                w.employee_id::text AS employee_id,
+                e.full_name AS employee_name,
+                w.date::text AS date,
+                w.reason,
+                w.status,
+                w.approver_id::text AS approver_id,
+                ap.full_name AS approver_name,
+                w.approved_at,
+                w.rejection_reason,
+                w.created_at
+            FROM wfh_requests w
+            LEFT JOIN employees e ON e.id = w.employee_id
+            LEFT JOIN employees ap ON ap.id = w.approver_id
+            WHERE ($1::uuid IS NULL OR w.employee_id = $1)
+              AND ($2::text IS NULL OR w.status = $2)
+            ORDER BY w.created_at DESC
+            "#,
+        )
+        .bind(emp_uid)
+        .bind(status)
+        .fetch_all(&self.pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|r| WfhRequest {
+            id: r.try_get("id").unwrap_or_default(),
+            employee_id: r.try_get("employee_id").unwrap_or_default(),
+            employee_name: r.try_get("employee_name").ok().flatten(),
+            date: r.try_get("date").unwrap_or_default(),
+            reason: r.try_get("reason").unwrap_or_default(),
+            status: r.try_get("status").unwrap_or_else(|_| "pending".to_string()),
+            approver_id: r.try_get("approver_id").ok().flatten(),
+            approver_name: r.try_get("approver_name").ok().flatten(),
+            approved_at: r.try_get("approved_at").ok().flatten(),
+            rejection_reason: r.try_get("rejection_reason").ok().flatten(),
+            created_at: r
+                .try_get::<Option<DateTime<Utc>>, _>("created_at")
+                .ok()
+                .flatten()
+                .unwrap_or_else(Utc::now),
+        })
+        .collect()
+    }
+
+    async fn create_wfh_request(&self, req: WfhRequest) -> Result<WfhRequest, String> {
+        let uid = parse_or_new_uuid(&req.id);
+        let emp_uid =
+            parse_uuid(&req.employee_id).ok_or_else(|| "Invalid employee ID".to_string())?;
+
+        sqlx::query(
+            r#"
+            INSERT INTO wfh_requests (id, employee_id, date, reason, status, created_at, updated_at)
+            VALUES ($1, $2, $3::date, $4, 'pending', NOW(), NOW())
+            "#,
+        )
+        .bind(uid)
+        .bind(emp_uid)
+        .bind(&req.date)
+        .bind(&req.reason)
+        .execute(&self.pool)
+        .await
+        .map_err(|e| format!("Failed to create WFH request: {}", e))?;
+
+        let mut out = req;
+        out.id = uid.to_string();
+        out.status = "pending".to_string();
+        Ok(out)
+    }
+
+    async fn update_wfh_request_status(
+        &self,
+        id: &str,
+        status: &str,
+        approver_id: &str,
+        reason: Option<&str>,
+    ) -> Result<WfhRequest, String> {
+        let uid = parse_uuid(id).ok_or_else(|| "Invalid WFH request ID".to_string())?;
+        let approver_uid = parse_uuid(approver_id);
+
+        let res = sqlx::query(
+            r#"
+            UPDATE wfh_requests
+            SET status = $2, approver_id = $3, approved_at = NOW(), rejection_reason = $4, updated_at = NOW()
+            WHERE id = $1
+            "#,
+        )
+        .bind(uid)
+        .bind(status)
+        .bind(approver_uid)
+        .bind(reason)
+        .execute(&self.pool)
+        .await
+        .map_err(|e| format!("Failed to update WFH request: {}", e))?;
+
+        if res.rows_affected() == 0 {
+            return Err("WFH request not found".to_string());
+        }
+
+        self.list_wfh_requests(None, None)
+            .await
+            .into_iter()
+            .find(|w| w.id == id)
+            .ok_or_else(|| "WFH request not found".to_string())
+    }
+
+    async fn list_overtime_requests(
+        &self,
+        employee_id: Option<&str>,
+        status: Option<&str>,
+    ) -> Vec<OvertimeRequest> {
+        let emp_uid = employee_id.and_then(parse_uuid);
+        sqlx::query(
+            r#"
+            SELECT
+                o.id::text AS id,
+                o.employee_id::text AS employee_id,
+                e.full_name AS employee_name,
+                o.date::text AS date,
+                o.start_time,
+                o.end_time,
+                o.hours::float8 AS hours,
+                o.reason,
+                o.status,
+                o.approver_id::text AS approver_id,
+                ap.full_name AS approver_name,
+                o.approved_at,
+                o.rejection_reason,
+                o.created_at
+            FROM overtime_requests o
+            LEFT JOIN employees e ON e.id = o.employee_id
+            LEFT JOIN employees ap ON ap.id = o.approver_id
+            WHERE ($1::uuid IS NULL OR o.employee_id = $1)
+              AND ($2::text IS NULL OR o.status = $2)
+            ORDER BY o.created_at DESC
+            "#,
+        )
+        .bind(emp_uid)
+        .bind(status)
+        .fetch_all(&self.pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|r| OvertimeRequest {
+            id: r.try_get("id").unwrap_or_default(),
+            employee_id: r.try_get("employee_id").unwrap_or_default(),
+            employee_name: r.try_get("employee_name").ok().flatten(),
+            date: r.try_get("date").unwrap_or_default(),
+            start_time: r.try_get("start_time").unwrap_or_default(),
+            end_time: r.try_get("end_time").unwrap_or_default(),
+            hours: r.try_get("hours").unwrap_or(0.0),
+            reason: r.try_get("reason").unwrap_or_default(),
+            status: r.try_get("status").unwrap_or_else(|_| "pending".to_string()),
+            approver_id: r.try_get("approver_id").ok().flatten(),
+            approver_name: r.try_get("approver_name").ok().flatten(),
+            approved_at: r.try_get("approved_at").ok().flatten(),
+            rejection_reason: r.try_get("rejection_reason").ok().flatten(),
+            created_at: r
+                .try_get::<Option<DateTime<Utc>>, _>("created_at")
+                .ok()
+                .flatten()
+                .unwrap_or_else(Utc::now),
+        })
+        .collect()
+    }
+
+    async fn create_overtime_request(
+        &self,
+        req: OvertimeRequest,
+    ) -> Result<OvertimeRequest, String> {
+        let uid = parse_or_new_uuid(&req.id);
+        let emp_uid =
+            parse_uuid(&req.employee_id).ok_or_else(|| "Invalid employee ID".to_string())?;
+
+        sqlx::query(
+            r#"
+            INSERT INTO overtime_requests (
+                id, employee_id, date, start_time, end_time, hours, reason, status, created_at, updated_at
+            )
+            VALUES ($1, $2, $3::date, $4, $5, $6::float8::numeric, $7, 'pending', NOW(), NOW())
+            "#,
+        )
+        .bind(uid)
+        .bind(emp_uid)
+        .bind(&req.date)
+        .bind(&req.start_time)
+        .bind(&req.end_time)
+        .bind(req.hours)
+        .bind(&req.reason)
+        .execute(&self.pool)
+        .await
+        .map_err(|e| format!("Failed to create overtime request: {}", e))?;
+
+        let mut out = req;
+        out.id = uid.to_string();
+        out.status = "pending".to_string();
+        Ok(out)
+    }
+
+    async fn update_overtime_request_status(
+        &self,
+        id: &str,
+        status: &str,
+        approver_id: &str,
+        reason: Option<&str>,
+    ) -> Result<OvertimeRequest, String> {
+        let uid = parse_uuid(id).ok_or_else(|| "Invalid overtime request ID".to_string())?;
+        let approver_uid = parse_uuid(approver_id);
+
+        let res = sqlx::query(
+            r#"
+            UPDATE overtime_requests
+            SET status = $2, approver_id = $3, approved_at = NOW(), rejection_reason = $4, updated_at = NOW()
+            WHERE id = $1
+            "#,
+        )
+        .bind(uid)
+        .bind(status)
+        .bind(approver_uid)
+        .bind(reason)
+        .execute(&self.pool)
+        .await
+        .map_err(|e| format!("Failed to update overtime request: {}", e))?;
+
+        if res.rows_affected() == 0 {
+            return Err("Overtime request not found".to_string());
+        }
+
+        self.list_overtime_requests(None, None)
+            .await
+            .into_iter()
+            .find(|o| o.id == id)
+            .ok_or_else(|| "Overtime request not found".to_string())
+    }
+
+    async fn list_salary_advances(
+        &self,
+        employee_id: Option<&str>,
+        status: Option<&str>,
+    ) -> Vec<SalaryAdvance> {
+        let emp_uid = employee_id.and_then(parse_uuid);
+        sqlx::query(
+            r#"
+            SELECT
+                sa.id::text AS id,
+                sa.employee_id::text AS employee_id,
+                e.full_name AS employee_name,
+                sa.amount::float8 AS amount,
+                sa.reason,
+                sa.repayment_months,
+                sa.status,
+                sa.approver_id::text AS approver_id,
+                ap.full_name AS approver_name,
+                sa.approved_at,
+                sa.rejection_reason,
+                sa.created_at
+            FROM salary_advances sa
+            LEFT JOIN employees e ON e.id = sa.employee_id
+            LEFT JOIN employees ap ON ap.id = sa.approver_id
+            WHERE ($1::uuid IS NULL OR sa.employee_id = $1)
+              AND ($2::text IS NULL OR sa.status = $2)
+            ORDER BY sa.created_at DESC
+            "#,
+        )
+        .bind(emp_uid)
+        .bind(status)
+        .fetch_all(&self.pool)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|r| SalaryAdvance {
+            id: r.try_get("id").unwrap_or_default(),
+            employee_id: r.try_get("employee_id").unwrap_or_default(),
+            employee_name: r.try_get("employee_name").ok().flatten(),
+            amount: r.try_get("amount").unwrap_or(0.0),
+            reason: r.try_get("reason").unwrap_or_default(),
+            repayment_months: r.try_get("repayment_months").unwrap_or(1),
+            status: r.try_get("status").unwrap_or_else(|_| "pending".to_string()),
+            approver_id: r.try_get("approver_id").ok().flatten(),
+            approver_name: r.try_get("approver_name").ok().flatten(),
+            approved_at: r.try_get("approved_at").ok().flatten(),
+            rejection_reason: r.try_get("rejection_reason").ok().flatten(),
+            created_at: r
+                .try_get::<Option<DateTime<Utc>>, _>("created_at")
+                .ok()
+                .flatten()
+                .unwrap_or_else(Utc::now),
+        })
+        .collect()
+    }
+
+    async fn create_salary_advance(&self, req: SalaryAdvance) -> Result<SalaryAdvance, String> {
+        let uid = parse_or_new_uuid(&req.id);
+        let emp_uid =
+            parse_uuid(&req.employee_id).ok_or_else(|| "Invalid employee ID".to_string())?;
+
+        sqlx::query(
+            r#"
+            INSERT INTO salary_advances (
+                id, employee_id, amount, reason, repayment_months, status, created_at, updated_at
+            )
+            VALUES ($1, $2, $3::float8::numeric, $4, $5, 'pending', NOW(), NOW())
+            "#,
+        )
+        .bind(uid)
+        .bind(emp_uid)
+        .bind(req.amount)
+        .bind(&req.reason)
+        .bind(req.repayment_months.max(1))
+        .execute(&self.pool)
+        .await
+        .map_err(|e| format!("Failed to create salary advance: {}", e))?;
+
+        let mut out = req;
+        out.id = uid.to_string();
+        out.status = "pending".to_string();
+        Ok(out)
+    }
+
+    async fn update_salary_advance_status(
+        &self,
+        id: &str,
+        status: &str,
+        approver_id: &str,
+        reason: Option<&str>,
+    ) -> Result<SalaryAdvance, String> {
+        let uid = parse_uuid(id).ok_or_else(|| "Invalid salary advance ID".to_string())?;
+        let approver_uid = parse_uuid(approver_id);
+
+        let res = sqlx::query(
+            r#"
+            UPDATE salary_advances
+            SET status = $2, approver_id = $3, approved_at = NOW(), rejection_reason = $4, updated_at = NOW()
+            WHERE id = $1
+            "#,
+        )
+        .bind(uid)
+        .bind(status)
+        .bind(approver_uid)
+        .bind(reason)
+        .execute(&self.pool)
+        .await
+        .map_err(|e| format!("Failed to update salary advance: {}", e))?;
+
+        if res.rows_affected() == 0 {
+            return Err("Salary advance not found".to_string());
+        }
+
+        self.list_salary_advances(None, None)
+            .await
+            .into_iter()
+            .find(|s| s.id == id)
+            .ok_or_else(|| "Salary advance not found".to_string())
     }
 }

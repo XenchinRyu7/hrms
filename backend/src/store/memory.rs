@@ -29,6 +29,9 @@ struct MemoryData {
     goals: HashMap<String, PerformanceGoal>,
     expenses: HashMap<String, Expense>,
     audit_logs: Vec<AuditLog>,
+    wfh_requests: HashMap<String, WfhRequest>,
+    overtime_requests: HashMap<String, OvertimeRequest>,
+    salary_advances: HashMap<String, SalaryAdvance>,
 }
 
 impl MemoryStore {
@@ -72,6 +75,9 @@ impl MemoryData {
             goals: HashMap::new(),
             expenses: HashMap::new(),
             audit_logs: Vec::new(),
+            wfh_requests: HashMap::new(),
+            overtime_requests: HashMap::new(),
+            salary_advances: HashMap::new(),
         }
     }
 
@@ -238,6 +244,8 @@ impl MemoryData {
                 used_days: 0,
                 pending_days: 0,
                 remaining_days: 12,
+                carried_over_days: 0,
+                expires_at: Some("2026-12-31".to_string()),
                 created_at: now,
             },
         );
@@ -399,6 +407,8 @@ impl MemoryData {
                     used_days: 2,
                     pending_days: 0,
                     remaining_days: 10,
+                    carried_over_days: 2,
+                    expires_at: Some("2026-12-31".to_string()),
                     created_at: now,
                 },
             );
@@ -608,8 +618,7 @@ impl Store for MemoryStore {
     async fn clock_in(
         &self,
         employee_id: &str,
-        location: Option<&str>,
-        notes: Option<&str>,
+        req: ClockInRequest,
         ip: Option<&str>,
     ) -> Result<Attendance, String> {
         let mut guard = self.inner.write().await;
@@ -641,9 +650,13 @@ impl Store for MemoryStore {
             overtime_hours: 0.0,
             overtime_pay: 0.0,
             status: "present".to_string(),
-            work_location: location.unwrap_or("office").to_string(),
+            work_location: req.work_location.unwrap_or_else(|| "office".to_string()),
             ip_address: ip.map(|s| s.to_string()),
-            notes: notes.map(|s| s.to_string()),
+            photo_url: req.photo_url,
+            wifi_ssid: req.wifi_ssid,
+            latitude: req.latitude,
+            longitude: req.longitude,
+            notes: req.notes,
             created_at: now,
             updated_at: now,
         };
@@ -1295,8 +1308,179 @@ impl Store for MemoryStore {
             goals: HashMap::new(),
             expenses: HashMap::new(),
             audit_logs: Vec::new(),
+            wfh_requests: HashMap::new(),
+            overtime_requests: HashMap::new(),
+            salary_advances: HashMap::new(),
         };
         data.seed();
         Ok(())
+    }
+
+    async fn list_wfh_requests(
+        &self,
+        employee_id: Option<&str>,
+        status: Option<&str>,
+    ) -> Vec<WfhRequest> {
+        let guard = self.inner.read().await;
+        let mut items: Vec<WfhRequest> = guard
+            .wfh_requests
+            .values()
+            .filter(|w| employee_id.is_none_or(|e| w.employee_id == e))
+            .filter(|w| status.is_none_or(|s| w.status == s))
+            .cloned()
+            .collect();
+        items.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        items
+    }
+
+    async fn create_wfh_request(&self, mut req: WfhRequest) -> Result<WfhRequest, String> {
+        let mut guard = self.inner.write().await;
+        if req.id.is_empty() {
+            req.id = gen_id("wfh");
+        }
+        req.employee_name = guard
+            .employees
+            .get(&req.employee_id)
+            .map(|e| e.full_name.clone());
+        req.status = "pending".to_string();
+        guard.wfh_requests.insert(req.id.clone(), req.clone());
+        Ok(req)
+    }
+
+    async fn update_wfh_request_status(
+        &self,
+        id: &str,
+        status: &str,
+        approver_id: &str,
+        reason: Option<&str>,
+    ) -> Result<WfhRequest, String> {
+        let mut guard = self.inner.write().await;
+        let approver_name = guard
+            .employees
+            .get(approver_id)
+            .map(|e| e.full_name.clone());
+        let item = guard
+            .wfh_requests
+            .get_mut(id)
+            .ok_or_else(|| "WFH request not found".to_string())?;
+        item.status = status.to_string();
+        item.approver_id = Some(approver_id.to_string());
+        item.approver_name = approver_name;
+        item.approved_at = Some(Utc::now());
+        item.rejection_reason = reason.map(|s| s.to_string());
+        Ok(item.clone())
+    }
+
+    async fn list_overtime_requests(
+        &self,
+        employee_id: Option<&str>,
+        status: Option<&str>,
+    ) -> Vec<OvertimeRequest> {
+        let guard = self.inner.read().await;
+        let mut items: Vec<OvertimeRequest> = guard
+            .overtime_requests
+            .values()
+            .filter(|o| employee_id.is_none_or(|e| o.employee_id == e))
+            .filter(|o| status.is_none_or(|s| o.status == s))
+            .cloned()
+            .collect();
+        items.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        items
+    }
+
+    async fn create_overtime_request(
+        &self,
+        mut req: OvertimeRequest,
+    ) -> Result<OvertimeRequest, String> {
+        let mut guard = self.inner.write().await;
+        if req.id.is_empty() {
+            req.id = gen_id("ot");
+        }
+        req.employee_name = guard
+            .employees
+            .get(&req.employee_id)
+            .map(|e| e.full_name.clone());
+        req.status = "pending".to_string();
+        guard.overtime_requests.insert(req.id.clone(), req.clone());
+        Ok(req)
+    }
+
+    async fn update_overtime_request_status(
+        &self,
+        id: &str,
+        status: &str,
+        approver_id: &str,
+        reason: Option<&str>,
+    ) -> Result<OvertimeRequest, String> {
+        let mut guard = self.inner.write().await;
+        let approver_name = guard
+            .employees
+            .get(approver_id)
+            .map(|e| e.full_name.clone());
+        let item = guard
+            .overtime_requests
+            .get_mut(id)
+            .ok_or_else(|| "Overtime request not found".to_string())?;
+        item.status = status.to_string();
+        item.approver_id = Some(approver_id.to_string());
+        item.approver_name = approver_name;
+        item.approved_at = Some(Utc::now());
+        item.rejection_reason = reason.map(|s| s.to_string());
+        Ok(item.clone())
+    }
+
+    async fn list_salary_advances(
+        &self,
+        employee_id: Option<&str>,
+        status: Option<&str>,
+    ) -> Vec<SalaryAdvance> {
+        let guard = self.inner.read().await;
+        let mut items: Vec<SalaryAdvance> = guard
+            .salary_advances
+            .values()
+            .filter(|s| employee_id.is_none_or(|e| s.employee_id == e))
+            .filter(|s| status.is_none_or(|st| s.status == st))
+            .cloned()
+            .collect();
+        items.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        items
+    }
+
+    async fn create_salary_advance(&self, mut req: SalaryAdvance) -> Result<SalaryAdvance, String> {
+        let mut guard = self.inner.write().await;
+        if req.id.is_empty() {
+            req.id = gen_id("adv");
+        }
+        req.employee_name = guard
+            .employees
+            .get(&req.employee_id)
+            .map(|e| e.full_name.clone());
+        req.status = "pending".to_string();
+        guard.salary_advances.insert(req.id.clone(), req.clone());
+        Ok(req)
+    }
+
+    async fn update_salary_advance_status(
+        &self,
+        id: &str,
+        status: &str,
+        approver_id: &str,
+        reason: Option<&str>,
+    ) -> Result<SalaryAdvance, String> {
+        let mut guard = self.inner.write().await;
+        let approver_name = guard
+            .employees
+            .get(approver_id)
+            .map(|e| e.full_name.clone());
+        let item = guard
+            .salary_advances
+            .get_mut(id)
+            .ok_or_else(|| "Salary advance not found".to_string())?;
+        item.status = status.to_string();
+        item.approver_id = Some(approver_id.to_string());
+        item.approver_name = approver_name;
+        item.approved_at = Some(Utc::now());
+        item.rejection_reason = reason.map(|s| s.to_string());
+        Ok(item.clone())
     }
 }
