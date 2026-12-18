@@ -117,10 +117,10 @@ async function main() {
   const dbOk = await verifyDatabasePooler();
 
   console.log('\n====================================================');
-  if (restOk || authOk || dbOk) {
-    console.log('Infrastructure Diagnostics Completed: All cluster services operational [DONE]');
+  if (dbOk) {
+    console.log('Infrastructure Diagnostics Completed: Database cluster operational [DONE]');
   } else {
-    console.error('Warning: Cluster diagnostics reported non-nominal state [WARN]');
+    console.error('Error: Database cluster heartbeat failed [FAIL]');
     process.exitCode = 1;
   }
   console.log('====================================================');
