@@ -55,6 +55,21 @@ async function checkGateway(url, serviceName) {
   }
 }
 
+const HEARTBEAT_SQL = `
+CREATE TABLE IF NOT EXISTS _health_heartbeat (
+  id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  last_ping_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  ping_count BIGINT NOT NULL DEFAULT 1
+);
+INSERT INTO _health_heartbeat (id, last_ping_at, ping_count)
+VALUES (1, NOW(), 1)
+ON CONFLICT (id) DO UPDATE
+  SET last_ping_at = NOW(),
+      ping_count = _health_heartbeat.ping_count + 1
+RETURNING last_ping_at, ping_count;
+SELECT COUNT(*) AS department_count FROM departments;
+`;
+
 async function verifyDatabasePooler() {
   console.log('\n[Database Pooler] Verifying PostgreSQL replication and connection pool...');
 
@@ -62,17 +77,18 @@ async function verifyDatabasePooler() {
     console.warn('[Database Pooler] DATABASE_URL is not set; skipping pooler query.');
     return false;
   }
-  
+
   // 1. Try psql CLI if available
   try {
     execSync('psql --version', { stdio: 'ignore' });
-    console.log('[Database Pooler] Using native psql client. Executing heartbeat query...');
-    const output = execSync(
-      `psql "${DATABASE_URL}" -c "SELECT 1 as cluster_health, NOW() as server_timestamp;"`,
-      { encoding: 'utf-8', timeout: 15000 }
-    );
+    console.log('[Database Pooler] Using native psql client. Executing table heartbeat query...');
+    const output = execSync(`psql "${DATABASE_URL}" -v ON_ERROR_STOP=1`, {
+      input: HEARTBEAT_SQL,
+      encoding: 'utf-8',
+      timeout: 15000
+    });
     console.log('[Database Pooler] Status:\n' + output.trim());
-    console.log('[Database Pooler] PostgreSQL Connection Pool and Read Replica Verified [OK]');
+    console.log('[Database Pooler] PostgreSQL Connection Pool and Table Activity Verified [OK]');
     return true;
   } catch (e) {
     // psql fallback to pg library
@@ -96,10 +112,26 @@ async function verifyDatabasePooler() {
       ssl: { rejectUnauthorized: false }
     });
     await client.connect();
-    const res = await client.query('SELECT 1 as cluster_health, NOW() as server_timestamp, version();');
-    console.log('[Database Pooler] PostgreSQL Primary Connection Pool Verified [OK]');
-    console.log('[Database Pooler] Engine:', res.rows[0].version?.split(' ')[0] || 'PostgreSQL');
-    console.log('[Database Pooler] Cluster Time:', res.rows[0].server_timestamp);
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS _health_heartbeat (
+        id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+        last_ping_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        ping_count BIGINT NOT NULL DEFAULT 1
+      );
+    `);
+    const pingRes = await client.query(`
+      INSERT INTO _health_heartbeat (id, last_ping_at, ping_count)
+      VALUES (1, NOW(), 1)
+      ON CONFLICT (id) DO UPDATE
+        SET last_ping_at = NOW(),
+            ping_count = _health_heartbeat.ping_count + 1
+      RETURNING last_ping_at, ping_count;
+    `);
+    const deptRes = await client.query('SELECT COUNT(*) AS department_count FROM departments;');
+    console.log('[Database Pooler] PostgreSQL Primary Connection Pool & Table Activity Verified [OK]');
+    console.log('[Database Pooler] Ping Count:', pingRes.rows[0].ping_count);
+    console.log('[Database Pooler] Cluster Time:', pingRes.rows[0].last_ping_at);
+    console.log('[Database Pooler] Departments Count:', deptRes.rows[0].department_count);
     await client.end();
     return true;
   } catch (err) {

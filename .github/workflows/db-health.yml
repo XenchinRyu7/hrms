@@ -2,8 +2,8 @@ name: Database & Infrastructure Health Telemetry
 
 on:
   schedule:
-    # Run every 2 days at 04:00 UTC (11:00 WIB)
-    - cron: '0 4 */2 * *'
+    # Run every 6 hours (4x/day) to keep Supabase free-tier database active
+    - cron: '0 */6 * * *'
   workflow_dispatch: # Allows manual trigger from GitHub Actions UI
   push:
     branches:
